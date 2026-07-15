@@ -1,65 +1,206 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChatHeader } from "@/components/chat/chat-header";
+import { MessageBubble, type Bubble } from "@/components/chat/message-bubble";
+import { TypingIndicator } from "@/components/chat/typing-indicator";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  ChatRequestError,
+  fetchConfig,
+  streamChat,
+  type ChatMessage,
+  type PublicConfig,
+} from "@/lib/api";
+
+const INPUT_CHAR_CAP = 1000;
+const COUNTER_THRESHOLD = 800;
+const SLOW_FIRST_TOKEN_MS = 8000;
+
+const NETWORK_ERROR_MESSAGE =
+  "Hmm, my server side is having a moment. Try again, or just contact the real me — top right corner.";
+
+export default function ChatPage() {
+  const [config, setConfig] = useState<PublicConfig | null>(null);
+  const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  const [input, setInput] = useState("");
+  const [inputError, setInputError] = useState<string | null>(null);
+  const [phase, setPhase] = useState<"idle" | "waiting" | "streaming">("idle");
+  const [slow, setSlow] = useState(false);
+  const [capReached, setCapReached] = useState(false);
+
+  const sessionId = useRef<string>("");
+  const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // In-memory only, on purpose: a refresh starts a fresh session.
+    sessionId.current = crypto.randomUUID();
+    fetchConfig().then(setConfig).catch(console.error);
+  }, []);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [bubbles, phase]);
+
+  const busy = phase !== "idle";
+  const userCount = bubbles.filter((b) => b.role === "user").length;
+
+  const send = useCallback(
+    async (text: string) => {
+      const content = text.trim();
+      if (!content || busy || capReached) return;
+      if (content.length > INPUT_CHAR_CAP) {
+        setInputError(
+          `Max ${INPUT_CHAR_CAP} characters — this is small talk, not a novel 🙂`,
+        );
+        return;
+      }
+      setInputError(null);
+      setInput("");
+
+      // Error bubbles are display-only; the real history is re-sent each time.
+      const history: ChatMessage[] = bubbles
+        .filter((b) => !b.error)
+        .map(({ role, content }) => ({ role, content }));
+      history.push({ role: "user", content });
+
+      setBubbles((prev) => [...prev, { role: "user", content }]);
+      setPhase("waiting");
+      setSlow(false);
+      slowTimer.current = setTimeout(() => setSlow(true), SLOW_FIRST_TOKEN_MS);
+
+      let receivedFirstToken = false;
+      const appendAssistant = (delta: string, error = false) => {
+        setBubbles((prev) => {
+          if (receivedFirstToken && !error) {
+            const last = prev[prev.length - 1];
+            return [
+              ...prev.slice(0, -1),
+              { ...last, content: last.content + delta },
+            ];
+          }
+          return [...prev, { role: "assistant", content: delta, error }];
+        });
+      };
+
+      try {
+        await streamChat(sessionId.current, history, {
+          onToken: (delta) => {
+            if (slowTimer.current) clearTimeout(slowTimer.current);
+            setPhase("streaming");
+            appendAssistant(delta);
+            receivedFirstToken = true;
+          },
+          onDone: (cap) => {
+            if (cap) setCapReached(true);
+          },
+          onError: (message) => {
+            appendAssistant(message, true);
+          },
+        });
+      } catch (err) {
+        if (err instanceof ChatRequestError && err.status === 429) {
+          appendAssistant(err.message, true);
+        } else if (err instanceof ChatRequestError && err.status === 400) {
+          setInputError(err.message);
+          setInput(content);
+        } else {
+          appendAssistant(NETWORK_ERROR_MESSAGE, true);
+        }
+      } finally {
+        if (slowTimer.current) clearTimeout(slowTimer.current);
+        setSlow(false);
+        setPhase("idle");
+      }
+    },
+    [bubbles, busy, capReached],
+  );
+
+  const showChips = config !== null && userCount === 0 && !busy;
+  const overCounter = input.length > COUNTER_THRESHOLD;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="mx-auto flex h-dvh max-w-2xl flex-col">
+      <ChatHeader personaName={config?.personaName ?? ""} />
+
+      <main className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        {config && (
+          <MessageBubble
+            bubble={{ role: "assistant", content: config.introMessage }}
+          />
+        )}
+        {bubbles.map((bubble, i) => (
+          <MessageBubble key={i} bubble={bubble} />
+        ))}
+        {phase === "waiting" && <TypingIndicator slow={slow} />}
+
+        {showChips && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {config.suggestedQuestions.map((q) => (
+              <button
+                key={q}
+                onClick={() => void send(q)}
+                className="rounded-full border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+        <div ref={bottomRef} />
       </main>
+
+      <footer className="border-t px-4 pb-4 pt-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(input);
+          }}
+          className="flex items-end gap-2"
+        >
+          <Textarea
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value.slice(0, INPUT_CHAR_CAP));
+              setInputError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send(input);
+              }
+            }}
+            placeholder={
+              capReached
+                ? "Session limit reached — contact the real me 🙂"
+                : "Ask me anything about him..."
+            }
+            disabled={busy || capReached}
+            rows={1}
+            className="max-h-32 min-h-10 flex-1 resize-none"
+          />
+          <Button type="submit" disabled={busy || capReached || !input.trim()}>
+            Send
+          </Button>
+        </form>
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          {inputError ? (
+            <p className="text-xs text-destructive">{inputError}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              AI clone of a real person — limited memory, may be wrong.
+              Don&apos;t expect too much 🙂
+            </p>
+          )}
+          {overCounter && (
+            <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              {input.length}/{INPUT_CHAR_CAP}
+            </p>
+          )}
+        </div>
+      </footer>
     </div>
   );
 }
