@@ -66,22 +66,33 @@ export default function ChatPage() {
         .map(({ role, content }) => ({ role, content }));
       history.push({ role: "user", content });
 
-      setBubbles((prev) => [...prev, { role: "user", content }]);
+      setBubbles((prev) => [
+        ...prev,
+        { id: crypto.randomUUID(), role: "user", content },
+      ]);
       setPhase("waiting");
       setSlow(false);
       slowTimer.current = setTimeout(() => setSlow(true), SLOW_FIRST_TOKEN_MS);
 
-      let receivedFirstToken = false;
+      // Tracks the id of the bubble this specific reply is streaming into,
+      // so later tokens merge by identity rather than assuming "whatever is
+      // last in the array" is this reply's bubble (it isn't, once a second
+      // message exists).
+      let assistantId: string | null = null;
       const appendAssistant = (delta: string, error = false) => {
+        const targetId =
+          !error && assistantId !== null ? assistantId : crypto.randomUUID();
+        if (!error) assistantId = targetId;
         setBubbles((prev) => {
-          if (receivedFirstToken && !error) {
-            const last = prev[prev.length - 1];
-            return [
-              ...prev.slice(0, -1),
-              { ...last, content: last.content + delta },
-            ];
+          if (!error && prev.some((b) => b.id === targetId)) {
+            return prev.map((b) =>
+              b.id === targetId ? { ...b, content: b.content + delta } : b,
+            );
           }
-          return [...prev, { role: "assistant", content: delta, error }];
+          return [
+            ...prev,
+            { id: targetId, role: "assistant", content: delta, error },
+          ];
         });
       };
 
@@ -91,7 +102,6 @@ export default function ChatPage() {
             if (slowTimer.current) clearTimeout(slowTimer.current);
             setPhase("streaming");
             appendAssistant(delta);
-            receivedFirstToken = true;
           },
           onDone: (cap) => {
             if (cap) setCapReached(true);
@@ -128,11 +138,11 @@ export default function ChatPage() {
       <main className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {config && (
           <MessageBubble
-            bubble={{ role: "assistant", content: config.introMessage }}
+            bubble={{ id: "intro", role: "assistant", content: config.introMessage }}
           />
         )}
-        {bubbles.map((bubble, i) => (
-          <MessageBubble key={i} bubble={bubble} />
+        {bubbles.map((bubble) => (
+          <MessageBubble key={bubble.id} bubble={bubble} />
         ))}
         {phase === "waiting" && <TypingIndicator slow={slow} />}
 

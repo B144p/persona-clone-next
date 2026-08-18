@@ -2,6 +2,7 @@ import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 
 export interface Bubble {
+  id: string;
   role: "user" | "assistant";
   content: string;
   error?: boolean;
