@@ -7,6 +7,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 const OWNER_EMAIL = process.env.NEXT_PUBLIC_OWNER_EMAIL ?? "";
 const OWNER_LINKEDIN = process.env.NEXT_PUBLIC_OWNER_LINKEDIN ?? "";
@@ -15,6 +17,8 @@ export function ChatHeader({ personaName }: { personaName: string }) {
   return (
     <header className="flex items-center justify-between gap-2 border-b px-4 py-3">
       <div className="flex items-center gap-2 min-w-0">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-1 h-4" />
         <h1 className="truncate text-base font-semibold sm:text-lg">
           {personaName || "…"}
         </h1>

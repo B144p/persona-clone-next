@@ -20,7 +20,7 @@ const OPTIONS = [
 
 const emptySubscribe = () => () => {};
 
-export function ThemeToggle() {
+export function ThemeToggle({ trigger }: { trigger?: React.ReactElement }) {
   const { theme, setTheme } = useTheme();
   // Server always renders "not mounted" so the client's first paint (theme
   // unknown until next-themes' inline script + hydration settle) matches.
@@ -37,7 +37,13 @@ export function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="sm" className="w-full justify-start gap-2" />
+          trigger ?? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start gap-2"
+            />
+          )
         }
       >
         <Icon className="size-4" />
