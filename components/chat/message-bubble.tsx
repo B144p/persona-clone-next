@@ -14,11 +14,11 @@ export function MessageBubble({ bubble }: { bubble: Bubble }) {
     <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed sm:max-w-[75%]",
+          "max-w-[85%] px-4 py-2.5 text-sm leading-relaxed sm:max-w-[75%]",
           isUser
-            ? "rounded-br-sm bg-primary text-primary-foreground"
-            : "rounded-bl-sm bg-muted",
-          bubble.error && "border border-destructive/40",
+            ? "rounded-2xl rounded-br-sm border border-border/60 bg-secondary text-secondary-foreground"
+            : "text-foreground",
+          bubble.error && "rounded-2xl border border-destructive/40",
         )}
       >
         {isUser ? (

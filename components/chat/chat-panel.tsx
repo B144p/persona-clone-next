@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ChatHeader } from "@/components/chat/chat-header";
 import { INPUT_CHAR_CAP, useChat } from "@/components/chat/chat-provider";
@@ -51,7 +52,7 @@ export function ChatPanel() {
   const overCounter = input.length > COUNTER_THRESHOLD;
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-2xl flex-col">
+    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col">
       <ChatHeader personaName={config?.personaName ?? ""} />
 
       <main className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
@@ -71,7 +72,7 @@ export function ChatPanel() {
               <button
                 key={q}
                 onClick={() => void handleSend(q)}
-                className="rounded-full border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-full border border-border bg-card px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
               >
                 {q}
               </button>
@@ -87,7 +88,7 @@ export function ChatPanel() {
             e.preventDefault();
             void handleSend(input);
           }}
-          className="flex items-end gap-2"
+          className="flex items-end gap-1.5 rounded-2xl border border-border bg-card p-1.5 pl-3 shadow-sm transition-colors has-[textarea:focus-visible]:border-ring/60 has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/25"
         >
           <Textarea
             value={input}
@@ -108,10 +109,16 @@ export function ChatPanel() {
             }
             disabled={busy || capReached}
             rows={1}
-            className="max-h-32 min-h-10 flex-1 resize-none"
+            className="max-h-32 min-h-8 flex-1 resize-none border-0 bg-transparent px-0 py-1.5 shadow-none focus-visible:ring-0"
           />
-          <Button type="submit" disabled={busy || capReached || !input.trim()}>
-            Send
+          <Button
+            type="submit"
+            size="icon"
+            className="shrink-0 rounded-full"
+            disabled={busy || capReached || !input.trim()}
+          >
+            <ArrowUp />
+            <span className="sr-only">Send</span>
           </Button>
         </form>
         <div className="mt-1.5 flex items-center justify-between gap-2">
