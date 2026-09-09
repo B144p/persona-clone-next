@@ -18,7 +18,7 @@ import {
   type PublicConfig,
 } from "@/lib/api";
 
-export const INPUT_CHAR_CAP = 1000;
+export const INPUT_CHAR_CAP = 500;
 const SLOW_FIRST_TOKEN_MS = 8000;
 
 const NETWORK_ERROR_MESSAGE =
