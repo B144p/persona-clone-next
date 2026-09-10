@@ -82,8 +82,18 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   // across every conversation in this tab — "New chat" resets the visible
   // transcript, not the backend's per-session rate limit.
   const sessionId = useRef<string>("");
+  // Read inside send()/newChat() via refs (kept in sync below) instead of
+  // as useCallback dependencies, so they stay referentially stable —
+  // otherwise every token appended to any conversation would recreate
+  // them, and with them the whole context value, forcing every consumer
+  // (sidebar included) to re-render on every streamed delta.
+  const conversationsRef = useRef(conversations);
   const activeIdRef = useRef(activeId);
   const slowTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -131,7 +141,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   // "New chat" entries — checked against every conversation, not just
   // whichever one happens to be active right now.
   const newChat = useCallback(() => {
-    const existingEmpty = conversations.find((c) => c.bubbles.length === 0);
+    const existingEmpty = conversationsRef.current.find(
+      (c) => c.bubbles.length === 0,
+    );
     if (existingEmpty) {
       setActiveId(existingEmpty.id);
       return;
@@ -139,7 +151,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     const conv = makeConversation();
     setConversations((prev) => [conv, ...prev]);
     setActiveId(conv.id);
-  }, [conversations]);
+  }, []);
 
   const selectChat = useCallback((id: string) => {
     setActiveId(id);
@@ -155,7 +167,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     async (text: string): Promise<void> => {
       const content = text.trim();
       const convId = activeIdRef.current;
-      const target = conversations.find((c) => c.id === convId);
+      const target = conversationsRef.current.find((c) => c.id === convId);
       if (!target || !content || target.phase !== "idle" || capReached) {
         return;
       }
@@ -267,20 +279,33 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }));
       }
     },
-    [capReached, conversations, updateConversation],
+    [capReached, updateConversation],
   );
 
-  const value: ChatContextValue = {
-    config,
-    conversations,
-    activeId,
-    active,
-    capReached,
-    send,
-    newChat,
-    selectChat,
-    setDraft,
-  };
+  const value = useMemo<ChatContextValue>(
+    () => ({
+      config,
+      conversations,
+      activeId,
+      active,
+      capReached,
+      send,
+      newChat,
+      selectChat,
+      setDraft,
+    }),
+    [
+      config,
+      conversations,
+      activeId,
+      active,
+      capReached,
+      send,
+      newChat,
+      selectChat,
+      setDraft,
+    ],
+  );
 
   return (
     <ChatContext.Provider value={value}>{children}</ChatContext.Provider>
