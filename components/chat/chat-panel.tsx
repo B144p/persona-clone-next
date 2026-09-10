@@ -9,7 +9,9 @@ import { TypingIndicator } from "@/components/chat/typing-indicator";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-const COUNTER_THRESHOLD = 800;
+// Same proportion of the cap the composer always warned at (originally
+// 800/1000) — derived so it can't go stale again if INPUT_CHAR_CAP changes.
+const COUNTER_THRESHOLD = Math.round(INPUT_CHAR_CAP * 0.8);
 
 export function ChatPanel() {
   const { config, active, capReached, send, setDraft } = useChat();
