@@ -23,35 +23,46 @@ const SLOW_FIRST_TOKEN_MS = 8000;
 
 const NETWORK_ERROR_MESSAGE =
   "Hmm, my server side is having a moment. Try again, or just contact the real me — top right corner.";
+const OVER_CAP_MESSAGE = `Max ${INPUT_CHAR_CAP} characters — this is small talk, not a novel 🙂`;
+
+type Phase = "idle" | "waiting" | "streaming";
 
 export interface Conversation {
   id: string;
   title: string;
   bubbles: Bubble[];
+  draft: string;
+  phase: Phase;
+  slow: boolean;
+  inputError: string | null;
 }
-
-type Phase = "idle" | "waiting" | "streaming";
 
 interface ChatContextValue {
   config: PublicConfig | null;
   conversations: Conversation[];
   activeId: string;
   active: Conversation;
-  phase: Phase;
-  slow: boolean;
+  // Shared across every conversation on purpose: it mirrors the backend's
+  // per-session rate limit, not anything conversation-specific.
   capReached: boolean;
-  inputError: string | null;
-  setInputError: (message: string | null) => void;
-  /** Resolves to the text to restore into the composer on a 400, otherwise void. */
-  send: (text: string) => Promise<string | void>;
+  send: (text: string) => Promise<void>;
   newChat: () => void;
   selectChat: (id: string) => void;
+  setDraft: (id: string, text: string) => void;
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null);
 
 function makeConversation(): Conversation {
-  return { id: crypto.randomUUID(), title: "New chat", bubbles: [] };
+  return {
+    id: crypto.randomUUID(),
+    title: "New chat",
+    bubbles: [],
+    draft: "",
+    phase: "idle",
+    slow: false,
+    inputError: null,
+  };
 }
 
 function titleFrom(content: string): string {
@@ -65,17 +76,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     makeConversation(),
   ]);
   const [activeId, setActiveId] = useState(() => conversations[0].id);
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [slow, setSlow] = useState(false);
   const [capReached, setCapReached] = useState(false);
-  const [inputError, setInputError] = useState<string | null>(null);
 
   // In-memory only, on purpose: a refresh starts a fresh session. Shared
   // across every conversation in this tab — "New chat" resets the visible
   // transcript, not the backend's per-session rate limit.
   const sessionId = useRef<string>("");
-  const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeIdRef = useRef(activeId);
+  const slowTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -84,6 +92,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     sessionId.current = crypto.randomUUID();
     fetchConfig().then(setConfig).catch(console.error);
+  }, []);
+
+  useEffect(() => {
+    const timers = slowTimers.current;
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+    };
   }, []);
 
   const updateConversation = useCallback(
@@ -100,12 +116,30 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [conversations, activeId],
   );
 
+  const setDraft = useCallback(
+    (id: string, text: string) => {
+      updateConversation(id, (conv) => ({
+        ...conv,
+        draft: text,
+        inputError: null,
+      }));
+    },
+    [updateConversation],
+  );
+
+  // Reuses an existing empty conversation instead of piling up duplicate
+  // "New chat" entries — checked against every conversation, not just
+  // whichever one happens to be active right now.
   const newChat = useCallback(() => {
-    if (active.bubbles.length === 0) return;
+    const existingEmpty = conversations.find((c) => c.bubbles.length === 0);
+    if (existingEmpty) {
+      setActiveId(existingEmpty.id);
+      return;
+    }
     const conv = makeConversation();
     setConversations((prev) => [conv, ...prev]);
     setActiveId(conv.id);
-  }, [active]);
+  }, [conversations]);
 
   const selectChat = useCallback((id: string) => {
     setActiveId(id);
@@ -113,17 +147,29 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   // Targets the conversation that was active when send() was called, by id
   // — not "whatever is active when the response finishes" — so switching
-  // conversations mid-stream doesn't misfile the reply.
+  // conversations mid-stream doesn't misfile the reply. Every piece of
+  // per-request state (draft, phase, slow, inputError) lives on that same
+  // conversation record, so an unrelated conversation is never blocked or
+  // shown a stale error just because this one is streaming.
   const send = useCallback(
-    async (text: string): Promise<string | void> => {
+    async (text: string): Promise<void> => {
       const content = text.trim();
-      if (!content || phase !== "idle" || capReached) return;
-
       const convId = activeIdRef.current;
-      setInputError(null);
-
       const target = conversations.find((c) => c.id === convId);
-      const history: ChatMessage[] = (target?.bubbles ?? [])
+      if (!target || !content || target.phase !== "idle" || capReached) {
+        return;
+      }
+
+      if (content.length > INPUT_CHAR_CAP) {
+        updateConversation(convId, (conv) => ({
+          ...conv,
+          draft: content,
+          inputError: OVER_CAP_MESSAGE,
+        }));
+        return;
+      }
+
+      const history: ChatMessage[] = target.bubbles
         .filter((b) => !b.error)
         .map(({ role, content }) => ({ role, content }));
       history.push({ role: "user", content });
@@ -135,10 +181,25 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           ...conv.bubbles,
           { id: crypto.randomUUID(), role: "user", content },
         ],
+        draft: "",
+        inputError: null,
+        phase: "waiting",
+        slow: false,
       }));
-      setPhase("waiting");
-      setSlow(false);
-      slowTimer.current = setTimeout(() => setSlow(true), SLOW_FIRST_TOKEN_MS);
+
+      const clearSlowTimer = () => {
+        const timer = slowTimers.current.get(convId);
+        if (timer) {
+          clearTimeout(timer);
+          slowTimers.current.delete(convId);
+        }
+      };
+      slowTimers.current.set(
+        convId,
+        setTimeout(() => {
+          updateConversation(convId, (conv) => ({ ...conv, slow: true }));
+        }, SLOW_FIRST_TOKEN_MS),
+      );
 
       // Tracks the id of the bubble this specific reply is streaming into,
       // so later tokens merge by identity rather than assuming "whatever is
@@ -171,8 +232,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       try {
         await streamChat(sessionId.current, history, {
           onToken: (delta) => {
-            if (slowTimer.current) clearTimeout(slowTimer.current);
-            setPhase("streaming");
+            clearSlowTimer();
+            updateConversation(convId, (conv) => ({
+              ...conv,
+              phase: "streaming",
+            }));
             appendAssistant(delta);
           },
           onDone: (cap) => {
@@ -186,18 +250,24 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         if (err instanceof ChatRequestError && err.status === 429) {
           appendAssistant(err.message, true);
         } else if (err instanceof ChatRequestError && err.status === 400) {
-          setInputError(err.message);
-          return content;
+          updateConversation(convId, (conv) => ({
+            ...conv,
+            draft: content,
+            inputError: err.message,
+          }));
         } else {
           appendAssistant(NETWORK_ERROR_MESSAGE, true);
         }
       } finally {
-        if (slowTimer.current) clearTimeout(slowTimer.current);
-        setSlow(false);
-        setPhase("idle");
+        clearSlowTimer();
+        updateConversation(convId, (conv) => ({
+          ...conv,
+          slow: false,
+          phase: "idle",
+        }));
       }
     },
-    [phase, capReached, conversations, updateConversation],
+    [capReached, conversations, updateConversation],
   );
 
   const value: ChatContextValue = {
@@ -205,14 +275,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     conversations,
     activeId,
     active,
-    phase,
-    slow,
     capReached,
-    inputError,
-    setInputError,
     send,
     newChat,
     selectChat,
+    setDraft,
   };
 
   return (
