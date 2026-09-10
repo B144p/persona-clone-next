@@ -37,8 +37,15 @@ export function ChatPanel() {
             bubble={{ id: "intro", role: "assistant", content: config.introMessage }}
           />
         )}
-        {active.bubbles.map((bubble) => (
-          <MessageBubble key={bubble.id} bubble={bubble} />
+        {active.bubbles.map((bubble, i) => (
+          <MessageBubble
+            key={bubble.id}
+            bubble={bubble}
+            continued={
+              bubble.replyId !== undefined &&
+              active.bubbles[i - 1]?.replyId === bubble.replyId
+            }
+          />
         ))}
         {/* Shown for the whole reply, not just the first wait — between
             bubbles it's the "typing…" that makes the pacing read as a
