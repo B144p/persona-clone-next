@@ -40,7 +40,10 @@ export function ChatPanel() {
         {active.bubbles.map((bubble) => (
           <MessageBubble key={bubble.id} bubble={bubble} />
         ))}
-        {active.phase === "waiting" && <TypingIndicator slow={active.slow} />}
+        {/* Shown for the whole reply, not just the first wait — between
+            bubbles it's the "typing…" that makes the pacing read as a
+            person. `slow` is only ever set while nothing has arrived yet. */}
+        {busy && <TypingIndicator slow={active.slow} />}
 
         {showChips && (
           <div className="flex flex-wrap gap-2 pt-1">

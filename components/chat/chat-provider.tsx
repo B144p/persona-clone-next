@@ -13,19 +13,25 @@ import type { Bubble } from "./message-bubble";
 import {
   ChatRequestError,
   fetchConfig,
-  streamChat,
+  nextBubble,
+  startReply,
+  type BubbleStep,
   type ChatMessage,
   type PublicConfig,
 } from "@/lib/api";
 
 export const INPUT_CHAR_CAP = 500;
-const SLOW_FIRST_TOKEN_MS = 8000;
+const SLOW_REPLY_MS = 8000;
 
 const NETWORK_ERROR_MESSAGE =
   "Hmm, my server side is having a moment. Try again, or just contact the real me — top right corner.";
 const OVER_CAP_MESSAGE = `Max ${INPUT_CHAR_CAP} characters — this is small talk, not a novel 🙂`;
 
-type Phase = "idle" | "waiting" | "streaming";
+// waiting: request sent, nothing back yet (the model is still thinking).
+// typing: at least one bubble shown, the next one's "typing…" delay is
+// running. The composer stays locked through both — a reply finishes
+// revealing before the visitor can send again.
+type Phase = "idle" | "waiting" | "typing";
 
 export interface Conversation {
   id: string;
@@ -70,6 +76,28 @@ function titleFrom(content: string): string {
   return trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed;
 }
 
+// A reply's bubbles go back to the backend as one assistant message, joined
+// the same way Nest logs them — so the next prompt sees each reply as one
+// turn, and the DB log and the prompt agree on what was said.
+function toHistory(bubbles: Bubble[]): ChatMessage[] {
+  const history: ChatMessage[] = [];
+  let lastReplyId: string | undefined;
+  for (const b of bubbles) {
+    if (b.error) continue;
+    const prev = history[history.length - 1];
+    if (b.role === "assistant" && b.replyId && b.replyId === lastReplyId) {
+      prev.content += `\n\n${b.content}`;
+    } else {
+      history.push({ role: b.role, content: b.content });
+    }
+    lastReplyId = b.role === "assistant" ? b.replyId : undefined;
+  }
+  return history;
+}
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>(() => [
@@ -84,9 +112,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const sessionId = useRef<string>("");
   // Read inside send()/newChat() via refs (kept in sync below) instead of
   // as useCallback dependencies, so they stay referentially stable —
-  // otherwise every token appended to any conversation would recreate
+  // otherwise every bubble appended to any conversation would recreate
   // them, and with them the whole context value, forcing every consumer
-  // (sidebar included) to re-render on every streamed delta.
+  // (sidebar included) to re-render on every revealed bubble.
   const conversationsRef = useRef(conversations);
   const activeIdRef = useRef(activeId);
   const slowTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -158,11 +186,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Targets the conversation that was active when send() was called, by id
-  // — not "whatever is active when the response finishes" — so switching
-  // conversations mid-stream doesn't misfile the reply. Every piece of
-  // per-request state (draft, phase, slow, inputError) lives on that same
-  // conversation record, so an unrelated conversation is never blocked or
-  // shown a stale error just because this one is streaming.
+  // — not "whatever is active when the reply finishes" — so switching
+  // conversations mid-reveal doesn't misfile the reply; its remaining
+  // bubbles keep arriving in the conversation they belong to. Every piece
+  // of per-request state (draft, phase, slow, inputError) lives on that
+  // same conversation record, so an unrelated conversation is never
+  // blocked or shown a stale error just because this one is replying.
   const send = useCallback(
     async (text: string): Promise<void> => {
       const content = text.trim();
@@ -181,9 +210,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const history: ChatMessage[] = target.bubbles
-        .filter((b) => !b.error)
-        .map(({ role, content }) => ({ role, content }));
+      const history = toHistory(target.bubbles);
       history.push({ role: "user", content });
 
       updateConversation(convId, (conv) => ({
@@ -210,63 +237,58 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         convId,
         setTimeout(() => {
           updateConversation(convId, (conv) => ({ ...conv, slow: true }));
-        }, SLOW_FIRST_TOKEN_MS),
+        }, SLOW_REPLY_MS),
       );
 
-      // Tracks the id of the bubble this specific reply is streaming into,
-      // so later tokens merge by identity rather than assuming "whatever is
-      // last in the array" is this reply's bubble (it isn't, once a second
-      // message exists).
-      let assistantId: string | null = null;
-      const appendAssistant = (delta: string, error = false) => {
-        const targetId =
-          !error && assistantId !== null ? assistantId : crypto.randomUUID();
-        if (!error) assistantId = targetId;
-        updateConversation(convId, (conv) => {
-          if (!error && conv.bubbles.some((b) => b.id === targetId)) {
-            return {
-              ...conv,
-              bubbles: conv.bubbles.map((b) =>
-                b.id === targetId ? { ...b, content: b.content + delta } : b,
-              ),
-            };
-          }
-          return {
-            ...conv,
-            bubbles: [
-              ...conv.bubbles,
-              { id: targetId, role: "assistant", content: delta, error },
-            ],
-          };
-        });
+      // Every bubble of this reply shares one replyId, which is how
+      // toHistory folds them back into a single turn next time.
+      const replyId = crypto.randomUUID();
+      const appendAssistant = (text: string, error = false) => {
+        updateConversation(convId, (conv) => ({
+          ...conv,
+          bubbles: [
+            ...conv.bubbles,
+            {
+              id: crypto.randomUUID(),
+              replyId: error ? undefined : replyId,
+              role: "assistant",
+              content: text,
+              error,
+            },
+          ],
+        }));
       };
 
       try {
-        await streamChat(sessionId.current, history, {
-          onToken: (delta) => {
-            clearSlowTimer();
-            updateConversation(convId, (conv) => ({
-              ...conv,
-              phase: "streaming",
-            }));
-            appendAssistant(delta);
-          },
-          onDone: (cap) => {
-            if (cap) setCapReached(true);
-          },
-          onError: (message) => {
-            appendAssistant(message, true);
-          },
-        });
+        // The first bubble shows the moment it arrives — the model call
+        // behind it was already the pause. Each later bubble waits out its
+        // own typing delay, and is only fetched once that delay is over,
+        // so the visitor can't read ahead of what's on screen.
+        let step: BubbleStep = await startReply(sessionId.current, history);
+        clearSlowTimer();
+        if (step.capReached) setCapReached(true);
+        appendAssistant(step.bubble);
+        while (step.token) {
+          updateConversation(convId, (conv) => ({
+            ...conv,
+            phase: "typing",
+            slow: false,
+          }));
+          await sleep(step.nextDelayMs ?? 0);
+          step = await nextBubble(step.token);
+          appendAssistant(step.bubble);
+        }
       } catch (err) {
-        if (err instanceof ChatRequestError && err.status === 429) {
-          appendAssistant(err.message, true);
-        } else if (err instanceof ChatRequestError && err.status === 400) {
+        if (err instanceof ChatRequestError && err.status === 400) {
           updateConversation(convId, (conv) => ({
             ...conv,
             draft: content,
-            inputError: err.message,
+            inputError: err.message || NETWORK_ERROR_MESSAGE,
           }));
+        } else if (err instanceof ChatRequestError) {
+          // 429 rate limits, 502 provider failures and 410 lost replies all
+          // carry the server's own on-brand message.
+          appendAssistant(err.message || NETWORK_ERROR_MESSAGE, true);
         } else {
           appendAssistant(NETWORK_ERROR_MESSAGE, true);
         }

@@ -6,6 +6,9 @@ export interface Bubble {
   role: "user" | "assistant";
   content: string;
   error?: boolean;
+  // Shared by every bubble of one assistant reply — a reply now arrives as
+  // several bubbles, and history folds them back into a single turn.
+  replyId?: string;
 }
 
 export function MessageBubble({ bubble }: { bubble: Bubble }) {
