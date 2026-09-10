@@ -96,3 +96,15 @@ function handleFrame(frame: string, callbacks: StreamCallbacks): void {
     // ignore malformed frames
   }
 }
+
+// One step of revealing a reply, as the app/api/chat route handlers hand it
+// out: a single bubble, how many are still hidden, and — while any are —
+// the opaque token that releases the next one plus how long to show
+// "typing…" before asking for it.
+export interface BubbleStep {
+  bubble: string;
+  remaining: number;
+  token?: string;
+  nextDelayMs?: number;
+  capReached?: boolean;
+}
