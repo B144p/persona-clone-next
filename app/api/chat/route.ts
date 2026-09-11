@@ -46,10 +46,16 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
-  const reply = (await res.json()) as {
-    messages?: unknown;
-    capReached?: unknown;
-  };
+  let reply: { messages?: unknown; capReached?: unknown };
+  try {
+    reply = (await res.json()) as { messages?: unknown; capReached?: unknown };
+  } catch {
+    // Nest answered 200 with a body that isn't valid JSON — a proxy hiccup
+    // or truncated response. Same on-brand fallback as every other failure
+    // path here, rather than an uncaught SyntaxError turning into Next's
+    // generic 500.
+    return Response.json({ message: BACKEND_DOWN_MESSAGE }, { status: 502 });
+  }
   const messages = reply.messages;
   if (
     !Array.isArray(messages) ||
