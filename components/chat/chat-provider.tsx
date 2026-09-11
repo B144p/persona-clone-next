@@ -213,12 +213,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const history = toHistory(target.bubbles);
       history.push({ role: "user", content });
 
+      // Tracked so a 400 (below) can remove exactly this bubble — a
+      // message the backend rejects was never actually sent, and leaving
+      // it in the transcript while also refilling the draft with the same
+      // text lets a resend duplicate it.
+      const userBubbleId = crypto.randomUUID();
       updateConversation(convId, (conv) => ({
         ...conv,
         title: conv.bubbles.length === 0 ? titleFrom(content) : conv.title,
         bubbles: [
           ...conv.bubbles,
-          { id: crypto.randomUUID(), role: "user", content },
+          { id: userBubbleId, role: "user", content },
         ],
         draft: "",
         inputError: null,
@@ -280,8 +285,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (err) {
         if (err instanceof ChatRequestError && err.status === 400) {
+          // The backend never accepted this message, so it doesn't belong
+          // in the transcript — pull the user bubble back out along with
+          // restoring it to the draft, or a resend would duplicate it.
           updateConversation(convId, (conv) => ({
             ...conv,
+            bubbles: conv.bubbles.filter((b) => b.id !== userBubbleId),
             draft: content,
             inputError: err.message || NETWORK_ERROR_MESSAGE,
           }));
