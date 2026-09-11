@@ -49,10 +49,14 @@ export function sealBubbles(bubbles: string[]): string {
 }
 
 // null for anything that isn't a live token this server sealed —
-// malformed, tampered with, or expired. Callers answer all three the same.
+// malformed, tampered with, expired, or (same as any of those, from a
+// caller's point of view) sealed under a secret that's since rotated away.
+// key() has to be inside the try: it throws on a missing secret, and that
+// failure needs to collapse to null exactly like a bad token does, not
+// escape as an uncaught exception.
 export function openBubbles(token: string): string[] | null {
-  const k = key();
   try {
+    const k = key();
     const raw = Buffer.from(token, "base64url");
     if (raw.length <= IV_BYTES + TAG_BYTES) return null;
     const decipher = createDecipheriv(
