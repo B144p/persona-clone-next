@@ -82,3 +82,45 @@ Vercel (free tier): import this repo and set the env vars above.
 URL, and `BUBBLE_TOKEN_SECRET` should be a fresh random value, not your local
 one. Deploy together with the backend: this frontend expects the backend's JSON
 bubble reply on `POST /chat`, not the old SSE stream.
+
+## Roadmap / TODO
+
+**Main focus: hide the backend fully.** `POST /chat` already goes through this
+app's own route handlers (`app/api/chat`), so Nest's real URL never reaches the
+browser for that call — see "How a reply is revealed" above. The rest of the
+way there:
+
+- **Proxy `GET /config` the same way.** `fetchConfig()` (`lib/api.ts`) still
+  calls `NEXT_PUBLIC_API_URL` directly from the browser, so Nest's address is
+  still visible in devtools for that one request. Add an `app/api/config`
+  route handler, point the client at it instead, then drop
+  `NEXT_PUBLIC_API_URL` entirely and keep only the server-only `API_URL`.
+- **Make the intro message + suggested chips a Server Component**, fetching
+  `/config` server-side instead of the current client-side `useEffect`. This
+  is the one place on this page that's static per visit — real SSR, not just
+  a hidden URL, and it removes the empty-first-paint gap before `config`
+  arrives.
+- **Adopt `@tanstack/react-query`** for any future page that loads data
+  (chat history from the server, a settings/admin page, etc.), via the
+  prefetch → `dehydrate()` → `HydrationBoundary` pattern — always through this
+  app's own server routes, never calling Nest directly from the client. Not
+  needed for the live chat reveal itself, which is inherently client-side and
+  stateful (confirmed while designing ladder #09).
+- None of the above is a security control by itself — it only makes the
+  backend's address harder to casually discover. It doesn't replace rate
+  limiting, and it doesn't stop a bot that already knows or guesses the URL.
+
+**Security / traffic — noted, not the current focus:**
+
+- Rate limiting already exists, just not in this repo: `persona-clone-nest`'s
+  guard layer (per-IP/day/session caps, input-length cap) is the actual
+  defense against abuse. Nothing to add here for that.
+- **`robots.txt` should be added** (`public/robots.txt`). It won't stop a
+  scraper that ignores it — no enforcement, purely voluntary — but it costs
+  nothing and keeps well-behaved crawlers (Google, Bing, link-preview bots)
+  from indexing a chat endpoint that was never meant to be indexed.
+- Optional, lower priority for now: Cloudflare (or another WAF) in front of
+  the domain, and/or Turnstile/CAPTCHA on the chat input — the real defenses
+  against sustained bot/spam traffic, already flagged as a "not built in v1"
+  contingency in `persona-clone-nest`'s README. Deliberately deferred, not
+  forgotten.
