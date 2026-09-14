@@ -9,17 +9,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { skipToken, useQuery } from "@tanstack/react-query";
 import type { Bubble } from "./message-bubble";
+import { useConfig, type PublicConfig } from "@/features/config";
 import {
   ChatRequestError,
   nextBubble,
   startReply,
   type BubbleStep,
   type ChatMessage,
-  type PublicConfig,
 } from "@/lib/api";
-import { configQueryKey } from "@/lib/queries";
 
 export const INPUT_CHAR_CAP = 500;
 const SLOW_REPLY_MS = 8000;
@@ -100,12 +98,7 @@ const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
-  // skipToken: this never fetches on the client. It only reads the config
-  // the server already prefetched and dehydrated in app/page.tsx.
-  const { data } = useQuery<PublicConfig | null>({
-    queryKey: configQueryKey,
-    queryFn: skipToken,
-  });
+  const { data } = useConfig();
   const config = data ?? null;
   const [conversations, setConversations] = useState<Conversation[]>(() => [
     makeConversation(),

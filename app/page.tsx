@@ -3,16 +3,12 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { ChatProvider } from "@/components/chat/chat-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { getPublicConfig } from "@/lib/config";
+import { prefetchConfig } from "@/features/config/get.server";
 import { getQueryClient } from "@/lib/query-client";
-import { configQueryKey } from "@/lib/queries";
 
 export default async function ChatPage() {
   const queryClient = getQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: configQueryKey,
-    queryFn: getPublicConfig,
-  });
+  await prefetchConfig(queryClient);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

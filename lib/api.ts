@@ -1,9 +1,3 @@
-export interface PublicConfig {
-  personaName: string;
-  introMessage: string;
-  suggestedQuestions: string[];
-}
-
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
