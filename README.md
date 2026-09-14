@@ -18,7 +18,12 @@ lives in the sibling repo `persona-clone-nest`.
 - The browser never holds bubbles it hasn't shown yet — `app/api/chat` route
   handlers proxy to the backend and release one bubble per request, carrying
   the rest in an encrypted token (see "How a reply is revealed" below)
-- Intro message + suggested question chips from `GET /config` (never hardcoded)
+- Intro message + suggested question chips from `GET /config` (never hardcoded),
+  fetched by the page on the server (`lib/config.ts`) so they're in the first
+  paint. Cached for 5 min with a 5 s timeout — a cold or down backend renders
+  the page without them instead of blocking it.
+- The browser never talks to Nest directly: `/config` is fetched server-side
+  and `POST /chat` goes through `app/api/chat`
 - "Talk to the real me" popover (email + LinkedIn from env)
 - 1,000-char input cap with live counter, session cap disables input
 - Friendly on-brand error states for 429 / 400 / network failures
@@ -54,7 +59,7 @@ browser ──POST /api/chat/next { token }──▶ app/api/chat/next/route.ts
 ## Local development
 
 ```bash
-cp .env.example .env.local   # set owner email/LinkedIn; API URL defaults to :3001
+cp .env.example .env.local   # set owner email/LinkedIn; API_URL defaults to :3001
 npm install
 npm run dev                  # http://localhost:3000
 ```
@@ -64,9 +69,8 @@ The backend must be running (see `persona-clone-nest/README.md`).
 ## Env
 
 ```
-NEXT_PUBLIC_API_URL=       # NestJS base URL, as the browser sees it (GET /config only)
-API_URL=                   # NestJS base URL, as this app's server sees it (POST /chat,
-                           #   via app/api/chat). Optional — falls back to NEXT_PUBLIC_API_URL
+API_URL=                   # NestJS base URL, server-only. Defaults to http://localhost:3001;
+                           #   required in production
 BUBBLE_TOKEN_SECRET=       # required, server-only — `openssl rand -hex 32`
 NEXT_PUBLIC_OWNER_EMAIL=
 NEXT_PUBLIC_OWNER_LINKEDIN=
@@ -78,35 +82,24 @@ first chat message loudly without it rather than falling back to a guessable key
 ## Deploy
 
 Vercel (free tier): import this repo and set the env vars above.
-`NEXT_PUBLIC_API_URL` (and `API_URL`, if set) should point at the Render backend
-URL, and `BUBBLE_TOKEN_SECRET` should be a fresh random value, not your local
+`API_URL` should point at the Render backend URL (without it the server falls
+back to localhost and the page renders with no intro), and `BUBBLE_TOKEN_SECRET` should be a fresh random value, not your local
 one. Deploy together with the backend: this frontend expects the backend's JSON
 bubble reply on `POST /chat`, not the old SSE stream.
 
 ## Roadmap / TODO
 
-**Main focus: hide the backend fully.** `POST /chat` already goes through this
-app's own route handlers (`app/api/chat`), so Nest's real URL never reaches the
-browser for that call — see "How a reply is revealed" above. The rest of the
-way there:
+**Hiding the backend is done:** `/config` is fetched on the server and
+`POST /chat` goes through `app/api/chat`, so Nest's address never reaches the
+browser. Next:
 
-- **Proxy `GET /config` the same way.** `fetchConfig()` (`lib/api.ts`) still
-  calls `NEXT_PUBLIC_API_URL` directly from the browser, so Nest's address is
-  still visible in devtools for that one request. Add an `app/api/config`
-  route handler, point the client at it instead, then drop
-  `NEXT_PUBLIC_API_URL` entirely and keep only the server-only `API_URL`.
-- **Make the intro message + suggested chips a Server Component**, fetching
-  `/config` server-side instead of the current client-side `useEffect`. This
-  is the one place on this page that's static per visit — real SSR, not just
-  a hidden URL, and it removes the empty-first-paint gap before `config`
-  arrives.
 - **Adopt `@tanstack/react-query`** for any future page that loads data
   (chat history from the server, a settings/admin page, etc.), via the
   prefetch → `dehydrate()` → `HydrationBoundary` pattern — always through this
   app's own server routes, never calling Nest directly from the client. Not
   needed for the live chat reveal itself, which is inherently client-side and
   stateful (confirmed while designing ladder #09).
-- None of the above is a security control by itself — it only makes the
+- Hiding the backend isn't a security control by itself — it only makes the
   backend's address harder to casually discover. It doesn't replace rate
   limiting, and it doesn't stop a bot that already knows or guesses the URL.
 
