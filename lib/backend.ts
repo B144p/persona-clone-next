@@ -1,3 +1,6 @@
+import "server-only";
+
 // Nest's base URL as this app's server sees it. Server-side only — the
-// browser never talks to Nest directly.
+// browser never talks to Nest directly. The server-only import above turns
+// an accidental client import into a build error instead of a leak.
 export const API_URL = process.env.API_URL ?? "http://localhost:3001";
