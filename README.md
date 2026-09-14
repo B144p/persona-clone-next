@@ -20,12 +20,13 @@ lives in the sibling repo `persona-clone-nest`.
   handlers proxy to the backend and release one bubble per request, carrying
   the rest in an encrypted token (see "How a reply is revealed" below)
 - Intro message + suggested question chips from `GET /config` (never hardcoded),
-  fetched by the page on the server (`lib/config.ts`) so they're in the first
-  paint. Cached for 5 min with a 5 s timeout — a cold or down backend renders
-  the page without them instead of blocking it. Prefetched into a
-  `QueryClient` and dehydrated (`app/page.tsx`); `ChatProvider` reads it with
-  `useQuery` + `skipToken` (`components/chat/chat-provider.tsx`), so the
-  client only reads the hydrated cache and never fetches it itself.
+  fetched by the page on the server (`features/config/get.server.ts`) so
+  they're in the first paint. Cached for 5 min with a 5 s timeout — a cold or
+  down backend renders the page without them instead of blocking it.
+  Prefetched into a `QueryClient` and dehydrated (`app/page.tsx`);
+  `ChatProvider` reads it with `useConfig()` (`features/config/get.ts`), so
+  the client only reads the hydrated cache and never fetches it itself. See
+  "Feature folders" below.
 - The browser never talks to Nest directly: `/config` is fetched server-side
   and `POST /chat` goes through `app/api/chat`
 - "Talk to the real me" popover (email + LinkedIn from env)
@@ -91,30 +92,48 @@ back to localhost and the page renders with no intro), and `BUBBLE_TOKEN_SECRET`
 one. Deploy together with the backend: this frontend expects the backend's JSON
 bubble reply on `POST /chat`, not the old SSE stream.
 
+## Feature folders
+
+Data-loading features live under `features/<feature>/`, one file per
+operation, following `features/config/` as the reference:
+
+```
+features/config/
+  index.ts        # client-safe barrel: re-exports keys, hooks, types
+  keys.ts         # the query-key factory, e.g. configKeys.all
+  types.ts        # types shared by the server fetcher and the client hook
+  get.ts          # useConfig() — client hook, reads the hydrated cache
+  get.server.ts   # getConfig() + prefetchConfig() — touches Nest directly
+```
+
+Rules that keep the backend hidden (see above) as this grows:
+
+- Anything that imports `lib/backend.ts` (`API_URL`) goes in a `*.server.ts`
+  file with `import "server-only"` at the top, so an accidental import from
+  client code fails the build instead of leaking the URL into the browser
+  bundle. `get.server.ts` is deliberately **not** re-exported from
+  `index.ts` — a server page imports it by its own path (see `app/page.tsx`).
+- Hooks are one per file, always prefixed `use` (`useConfig`, and for a
+  future feature: `useThingList`, `useThingDetail`, `useCreateThing`,
+  `useUpdateThing`) so `react-hooks/rules-of-hooks` can actually check them.
+  A grouped facade (`const { list, detail } = useThing()`) hides the
+  sub-hooks from that lint rule.
+- Server pages: `getQueryClient()` → `prefetchQuery` (or a feature's own
+  `prefetchX` helper, like `prefetchConfig`) → wrap children in
+  `<HydrationBoundary state={dehydrate(queryClient)}>`.
+- Client hooks that only need what the server already prefetched use
+  `queryFn: skipToken` — no client-side fetch at all, as `get.ts` does.
+- A hook that needs to refetch or mutate from the client points its
+  `queryFn`/`mutationFn` at this app's own `app/api/<feature>` route, never
+  at Nest directly. Not needed for the live chat reveal, which is inherently
+  client-side and stateful (confirmed while designing ladder #09).
+- A sub-feature nests the same shape: `features/<feature>/<sub_feature>/`.
+
+Hiding the backend isn't a security control by itself — it only makes the
+backend's address harder to casually discover. It doesn't replace rate
+limiting, and it doesn't stop a bot that already knows or guesses the URL.
+
 ## Roadmap / TODO
-
-**Hiding the backend is done:** `/config` is fetched on the server and
-`POST /chat` goes through `app/api/chat`, so Nest's address never reaches the
-browser. **React-query is set up and proven** with `/config` as its first
-consumer. To add another server-fetched, client-read page (chat history, a
-settings/admin page, etc.):
-
-1. Add a server-only fetch function (see `lib/config.ts`) — call Nest via
-   `lib/backend.ts`'s `API_URL`, never from client code.
-2. Add a query key to `lib/queries.ts` (client-safe — no imports that reach
-   Nest).
-3. In the page (Server Component): `getQueryClient()`, `prefetchQuery`, wrap
-   children in `<HydrationBoundary state={dehydrate(queryClient)}>`.
-4. In the client component: `useQuery({ queryKey, queryFn: skipToken })` to
-   read the hydrated data with no client-side fetch. If the page needs to
-   refetch or mutate later, that `queryFn` goes through this app's own
-   `app/api/*` routes, never Nest directly — this is not needed for the live
-   chat reveal, which is inherently client-side and stateful (confirmed while
-   designing ladder #09).
-
-Not a security control by itself — hiding the backend only makes the
-  backend's address harder to casually discover. It doesn't replace rate
-  limiting, and it doesn't stop a bot that already knows or guesses the URL.
 
 **Security / traffic — noted, not the current focus:**
 
