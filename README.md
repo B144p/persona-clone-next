@@ -7,6 +7,7 @@ lives in the sibling repo `persona-clone-nest`.
 ## Stack
 
 - Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui (Base UI)
+- `@tanstack/react-query` for server-prefetched, client-hydrated data
 - No client-side LLM calls — talks only to the NestJS backend
 - Plain React state; the session lives in memory (a refresh starts fresh, by design)
 
@@ -21,7 +22,10 @@ lives in the sibling repo `persona-clone-nest`.
 - Intro message + suggested question chips from `GET /config` (never hardcoded),
   fetched by the page on the server (`lib/config.ts`) so they're in the first
   paint. Cached for 5 min with a 5 s timeout — a cold or down backend renders
-  the page without them instead of blocking it.
+  the page without them instead of blocking it. Prefetched into a
+  `QueryClient` and dehydrated (`app/page.tsx`); `ChatProvider` reads it with
+  `useQuery` + `skipToken` (`components/chat/chat-provider.tsx`), so the
+  client only reads the hydrated cache and never fetches it itself.
 - The browser never talks to Nest directly: `/config` is fetched server-side
   and `POST /chat` goes through `app/api/chat`
 - "Talk to the real me" popover (email + LinkedIn from env)
@@ -91,15 +95,24 @@ bubble reply on `POST /chat`, not the old SSE stream.
 
 **Hiding the backend is done:** `/config` is fetched on the server and
 `POST /chat` goes through `app/api/chat`, so Nest's address never reaches the
-browser. Next:
+browser. **React-query is set up and proven** with `/config` as its first
+consumer. To add another server-fetched, client-read page (chat history, a
+settings/admin page, etc.):
 
-- **Adopt `@tanstack/react-query`** for any future page that loads data
-  (chat history from the server, a settings/admin page, etc.), via the
-  prefetch → `dehydrate()` → `HydrationBoundary` pattern — always through this
-  app's own server routes, never calling Nest directly from the client. Not
-  needed for the live chat reveal itself, which is inherently client-side and
-  stateful (confirmed while designing ladder #09).
-- Hiding the backend isn't a security control by itself — it only makes the
+1. Add a server-only fetch function (see `lib/config.ts`) — call Nest via
+   `lib/backend.ts`'s `API_URL`, never from client code.
+2. Add a query key to `lib/queries.ts` (client-safe — no imports that reach
+   Nest).
+3. In the page (Server Component): `getQueryClient()`, `prefetchQuery`, wrap
+   children in `<HydrationBoundary state={dehydrate(queryClient)}>`.
+4. In the client component: `useQuery({ queryKey, queryFn: skipToken })` to
+   read the hydrated data with no client-side fetch. If the page needs to
+   refetch or mutate later, that `queryFn` goes through this app's own
+   `app/api/*` routes, never Nest directly — this is not needed for the live
+   chat reveal, which is inherently client-side and stateful (confirmed while
+   designing ladder #09).
+
+Not a security control by itself — hiding the backend only makes the
   backend's address harder to casually discover. It doesn't replace rate
   limiting, and it doesn't stop a bot that already knows or guesses the URL.
 
