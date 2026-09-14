@@ -12,7 +12,6 @@ import {
 import type { Bubble } from "./message-bubble";
 import {
   ChatRequestError,
-  fetchConfig,
   nextBubble,
   startReply,
   type BubbleStep,
@@ -98,8 +97,13 @@ function toHistory(bubbles: Bubble[]): ChatMessage[] {
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function ChatProvider({ children }: { children: React.ReactNode }) {
-  const [config, setConfig] = useState<PublicConfig | null>(null);
+export function ChatProvider({
+  initialConfig: config,
+  children,
+}: {
+  initialConfig: PublicConfig | null;
+  children: React.ReactNode;
+}) {
   const [conversations, setConversations] = useState<Conversation[]>(() => [
     makeConversation(),
   ]);
@@ -129,7 +133,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     sessionId.current = crypto.randomUUID();
-    fetchConfig().then(setConfig).catch(console.error);
   }, []);
 
   useEffect(() => {

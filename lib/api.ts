@@ -1,5 +1,3 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-
 export interface PublicConfig {
   personaName: string;
   introMessage: string;
@@ -9,12 +7,6 @@ export interface PublicConfig {
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
-}
-
-export async function fetchConfig(): Promise<PublicConfig> {
-  const res = await fetch(`${API_URL}/config`);
-  if (!res.ok) throw new Error(`config failed: ${res.status}`);
-  return (await res.json()) as PublicConfig;
 }
 
 // `message` is the server's own on-brand text when it sent one, or "" when
