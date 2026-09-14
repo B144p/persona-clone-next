@@ -1,11 +1,8 @@
+import { API_URL } from "@/lib/backend";
 import { nextStep } from "@/lib/bubble-step";
 
 // Server-side only: the browser never calls Nest's /chat directly any more,
 // because the full reply must stop here — only its first bubble goes back.
-const API_URL =
-  process.env.API_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  "http://localhost:3001";
 
 const BACKEND_DOWN_MESSAGE =
   "Hmm, my server side is having a moment. Try again, or just contact the real me — top right corner.";
