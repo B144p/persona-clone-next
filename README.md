@@ -20,13 +20,13 @@ lives in the sibling repo `persona-clone-nest`.
   handlers proxy to the backend and release one bubble per request, carrying
   the rest in an encrypted token (see "How a reply is revealed" below)
 - Intro message + suggested question chips from `GET /config` (never hardcoded),
-  fetched by the page on the server (`features/config/get.server.ts`) so
+  fetched by the page on the server (`features/config/server/index.ts`) so
   they're in the first paint. Cached for 5 min with a 5 s timeout — a cold or
   down backend renders the page without them instead of blocking it.
   Prefetched into a `QueryClient` and dehydrated (`app/page.tsx`);
-  `ChatProvider` reads it with `useConfig()` (`features/config/get.ts`), so
-  the client only reads the hydrated cache and never fetches it itself. See
-  "Feature folders" below.
+  `ChatProvider` reads it with `useConfig()` (`features/config/client/index.ts`),
+  so the client only reads the hydrated cache and never fetches it itself.
+  See "Feature folders" below.
 - The browser never talks to Nest directly: `/config` is fetched server-side
   and `POST /chat` goes through `app/api/chat`
 - "Talk to the real me" popover (email + LinkedIn from env)
@@ -94,25 +94,34 @@ bubble reply on `POST /chat`, not the old SSE stream.
 
 ## Feature folders
 
-Data-loading features live under `features/<feature>/`, one file per
-operation, following `features/config/` as the reference:
+Data-loading features live under `features/<feature>/`, split into a
+`server/` surface (touches Nest) and a `client/` surface (reads the hydrated
+cache), following `features/config/` as the reference:
 
 ```
 features/config/
-  index.ts        # client-safe barrel: re-exports keys, hooks, types
   keys.ts         # the query-key factory, e.g. configKeys.all
-  types.ts        # types shared by the server fetcher and the client hook
-  get.ts          # useConfig() — client hook, reads the hydrated cache
-  get.server.ts   # getConfig() + prefetchConfig() — touches Nest directly
+  types.ts        # types shared by both surfaces
+  server/
+    index.ts      # getConfig() + prefetchConfig() — touches Nest directly
+  client/
+    index.ts      # useConfig() — client hook, reads the hydrated cache
 ```
+
+For more than one operation, split each surface further into one file per
+operation (`server/list.ts`, `server/detail.ts`, `client/list.ts`,
+`client/create.ts`, …) and re-export them from that surface's `index.ts`.
 
 Rules that keep the backend hidden (see above) as this grows:
 
-- Anything that imports `lib/backend.ts` (`API_URL`) goes in a `*.server.ts`
-  file with `import "server-only"` at the top, so an accidental import from
-  client code fails the build instead of leaking the URL into the browser
-  bundle. `get.server.ts` is deliberately **not** re-exported from
-  `index.ts` — a server page imports it by its own path (see `app/page.tsx`).
+- Anything that imports `lib/backend.ts` (`API_URL`) lives under a feature's
+  `server/` folder, with `import "server-only"` at the top of its
+  `index.ts`. That guard is transitive — it also fires for any file that
+  imports `lib/backend.ts` directly — so an accidental import from client
+  code fails the build instead of leaking the URL into the browser bundle.
+  Import a feature's server surface by its own path (`@/features/config/server`,
+  see `app/page.tsx`); a feature has no single root barrel that mixes both
+  surfaces.
 - Hooks are one per file, always prefixed `use` (`useConfig`, and for a
   future feature: `useThingList`, `useThingDetail`, `useCreateThing`,
   `useUpdateThing`) so `react-hooks/rules-of-hooks` can actually check them.
@@ -122,7 +131,8 @@ Rules that keep the backend hidden (see above) as this grows:
   `prefetchX` helper, like `prefetchConfig`) → wrap children in
   `<HydrationBoundary state={dehydrate(queryClient)}>`.
 - Client hooks that only need what the server already prefetched use
-  `queryFn: skipToken` — no client-side fetch at all, as `get.ts` does.
+  `queryFn: skipToken` — no client-side fetch at all, as `client/index.ts`
+  does.
 - A hook that needs to refetch or mutate from the client points its
   `queryFn`/`mutationFn` at this app's own `app/api/<feature>` route, never
   at Nest directly. Not needed for the live chat reveal, which is inherently

@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import type { Bubble } from "./message-bubble";
-import { useConfig, type PublicConfig } from "@/features/config";
+import { useConfig, type PublicConfig } from "@/features/config/client";
 import {
   ChatRequestError,
   nextBubble,

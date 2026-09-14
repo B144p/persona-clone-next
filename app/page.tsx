@@ -3,7 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { ChatProvider } from "@/components/chat/chat-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { prefetchConfig } from "@/features/config/get.server";
+import { prefetchConfig } from "@/features/config/server";
 import { getQueryClient } from "@/lib/query-client";
 
 export default async function ChatPage() {

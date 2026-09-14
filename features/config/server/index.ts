@@ -1,8 +1,8 @@
 import "server-only";
 import type { QueryClient } from "@tanstack/react-query";
 import { API_URL } from "@/lib/backend";
-import { configKeys } from "./keys";
-import type { PublicConfig } from "./types";
+import { configKeys } from "../keys";
+import type { PublicConfig } from "../types";
 
 // Cached for 5 min so a cold Render backend doesn't block every page view,
 // and time-boxed so it can't hang a render or a build either. Null means
@@ -22,7 +22,7 @@ export async function getConfig(): Promise<PublicConfig | null> {
 }
 
 // Called from app/page.tsx (a Server Component) before rendering, so the
-// client only ever reads this from the hydrated cache — see get.ts.
+// client only ever reads this from the hydrated cache — see ../client.
 export function prefetchConfig(queryClient: QueryClient): Promise<void> {
   return queryClient.prefetchQuery({
     queryKey: configKeys.all,
