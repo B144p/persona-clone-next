@@ -26,11 +26,18 @@ export interface BubbleStep {
   capReached?: boolean;
 }
 
+// Longer than the route's own 50 s limit on Nest, so the route's on-brand
+// 502 normally arrives first; this only catches a route that never answers
+// (a cold or dead frontend server). The caller shows its network-error
+// bubble either way.
+const STEP_TIMEOUT_MS = 55_000;
+
 async function postStep(path: string, body: unknown): Promise<BubbleStep> {
   const res = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(STEP_TIMEOUT_MS),
   });
   if (!res.ok) {
     let message = "";
