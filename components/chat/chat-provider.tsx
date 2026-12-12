@@ -119,6 +119,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const conversationsRef = useRef(conversations);
   const activeIdRef = useRef(activeId);
   const slowTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // Conversations with a request on the way. Set synchronously, before any
+  // await: `phase` only reaches conversationsRef after the next render, so a
+  // double click could otherwise pass the idle check twice.
+  const inFlight = useRef(new Set<string>());
 
   useEffect(() => {
     conversationsRef.current = conversations;
@@ -203,6 +207,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       userBubbleId: string,
     ): Promise<void> => {
       const content = history[history.length - 1].content;
+      inFlight.current.add(convId);
       updateConversation(convId, (conv) => ({
         ...conv,
         phase: "waiting",
@@ -285,11 +290,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         if (err instanceof ChatRequestError && err.status === 400) {
           // The backend never accepted this message, so it doesn't belong
           // in the transcript — pull the user bubble back out along with
-          // restoring it to the draft, or a resend would duplicate it.
+          // restoring it to the draft, or a resend would duplicate it. A
+          // draft typed since (possible on a retry) is kept, not replaced.
           updateConversation(convId, (conv) => ({
             ...conv,
             bubbles: conv.bubbles.filter((b) => b.id !== userBubbleId),
-            draft: content,
+            draft: conv.draft || content,
             inputError: err.message || NETWORK_ERROR_MESSAGE,
           }));
         } else if (err instanceof ChatRequestError) {
@@ -306,6 +312,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
       } finally {
         clearSlowTimer();
+        inFlight.current.delete(convId);
         updateConversation(convId, (conv) => ({
           ...conv,
           slow: false,
@@ -321,7 +328,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const content = text.trim();
       const convId = activeIdRef.current;
       const target = conversationsRef.current.find((c) => c.id === convId);
-      if (!target || !content || target.phase !== "idle" || capReached) {
+      if (
+        !target ||
+        !content ||
+        target.phase !== "idle" ||
+        inFlight.current.has(convId) ||
+        capReached
+      ) {
         return;
       }
 
@@ -365,6 +378,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (
         !target ||
         target.phase !== "idle" ||
+        inFlight.current.has(convId) ||
         capReached ||
         !last?.error ||
         !last.retryable ||
