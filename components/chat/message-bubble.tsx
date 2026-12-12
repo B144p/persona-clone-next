@@ -1,4 +1,6 @@
+import { RotateCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export interface Bubble {
@@ -6,6 +8,10 @@ export interface Bubble {
   role: "user" | "assistant";
   content: string;
   error?: boolean;
+  // On an error bubble: the backend's log ref, if it sent one, and whether
+  // sending the same message again could help (not for a rate limit).
+  errorRef?: string;
+  retryable?: boolean;
   // Shared by every bubble of one assistant reply — a reply now arrives as
   // several bubbles, and history folds them back into a single turn.
   replyId?: string;
@@ -14,12 +20,15 @@ export interface Bubble {
 // `continued`: this bubble follows another bubble of the same reply. It sits
 // closer and squares its top corner so a reply reads as one run of texts,
 // the way messaging apps group consecutive messages from one sender.
+// `onRetry`: set only on the latest error bubble while nothing is pending.
 export function MessageBubble({
   bubble,
   continued = false,
+  onRetry,
 }: {
   bubble: Bubble;
   continued?: boolean;
+  onRetry?: () => void;
 }) {
   const isUser = bubble.role === "user";
   return (
@@ -45,6 +54,28 @@ export function MessageBubble({
         ) : (
           <div className="prose-chat">
             <ReactMarkdown>{bubble.content}</ReactMarkdown>
+          </div>
+        )}
+        {bubble.error && (onRetry || bubble.errorRef) && (
+          <div className="mt-1.5 flex items-center justify-between gap-3">
+            {bubble.errorRef ? (
+              <span className="font-mono text-[11px] text-muted-foreground">
+                ref {bubble.errorRef}
+              </span>
+            ) : (
+              <span />
+            )}
+            {onRetry && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={onRetry}
+              >
+                <RotateCw data-icon="inline-start" />
+                Retry
+              </Button>
+            )}
           </div>
         )}
       </div>
