@@ -29,8 +29,8 @@ export function ChatShell() {
         onOpenMenu={() => setMenuOpen(true)}
       />
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-2 md:p-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="hidden min-h-0 flex-col gap-4 lg:flex">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-4 p-2 md:p-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto lg:flex">
           <MonitorPanel variant="column" />
           <section className="cut cut-edge min-h-0 flex-1 overflow-y-auto border bg-panel p-4">
             <Recents />

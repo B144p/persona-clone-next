@@ -15,12 +15,15 @@ const COUNTER_THRESHOLD = Math.round(INPUT_CHAR_CAP * 0.8);
 export function ChatPanel() {
   const { config, active, capReached, send, retry, setDraft } =
     useChat();
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLElement>(null);
 
   const busy = active.phase !== "idle";
 
+  // Scrolls the transcript only. scrollIntoView() would also scroll every
+  // scrollable ancestor, the page included, and shift the whole layout.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = scrollRef.current;
+    el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [active.bubbles, active.phase]);
 
   const userCount = active.bubbles.filter((b) => b.role === "user").length;
@@ -36,7 +39,12 @@ export function ChatPanel() {
         </span>
       </div>
 
-      <main className="flex-1 space-y-3 overflow-y-auto px-4 py-5">
+      {/* relative: screen-reader-only labels (absolute) stay inside the
+          transcript instead of stretching the page below the screen. */}
+      <main
+        ref={scrollRef}
+        className="relative flex-1 space-y-3 overflow-y-auto px-4 py-5"
+      >
         <p className="font-display text-4xl leading-none tracking-wide text-primary">
           HELLO, VISITOR
         </p>
@@ -81,7 +89,6 @@ export function ChatPanel() {
             ))}
           </div>
         )}
-        <div ref={bottomRef} />
       </main>
 
       <footer className="border-t px-3 pb-3 pt-3 md:px-4 md:pb-4">
