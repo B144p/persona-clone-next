@@ -187,6 +187,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (leaving !== id) {
         updateConversation(leaving, (conv) => ({ ...conv, revealId: null }));
       }
+      // Set now, not after the next render, so a second switch before then
+      // knows which conversation it is leaving.
+      activeIdRef.current = id;
       setActiveId(id);
     },
     [updateConversation],
@@ -266,7 +269,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             ...conv.bubbles,
             { id, replyId, role: "assistant", content: text },
           ],
-          revealId: id,
+          // Types out only in the conversation on screen. One that arrives
+          // while the visitor is elsewhere is just there in full on return.
+          revealId: convId === activeIdRef.current ? id : null,
         }));
       };
       // `retryable`: sending the same message again could help. Only before
