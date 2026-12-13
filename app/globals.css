@@ -333,3 +333,90 @@
     animation: cursor-blink 1s steps(1) infinite;
   }
 }
+
+/* Pixel face frames. Still pose by default: eyes open, the half-open
+   talking mouth, all thinking dots on. */
+.face-eyes-shut,
+.face-mouth-1,
+.face-mouth-3 {
+  opacity: 0;
+}
+
+/* Motion: only opacity and transform change, in whole steps, so the work
+   stays on the compositor and the face moves like a pixel display rather
+   than sliding. */
+@media (prefers-reduced-motion: no-preference) {
+  .face-bob {
+    animation: face-bob 2.4s steps(2, jump-none) infinite;
+  }
+  .face-eyes-open {
+    animation: face-blink-open 4.2s steps(1) infinite;
+  }
+  .face-eyes-shut {
+    animation: face-blink-shut 4.2s steps(1) infinite;
+  }
+  .face-mouth {
+    opacity: 0;
+    animation: face-frame 0.42s steps(1) infinite;
+  }
+  .face-mouth-2 {
+    animation-delay: -0.14s;
+  }
+  .face-mouth-3 {
+    animation-delay: -0.28s;
+  }
+  .face-dot {
+    animation: face-dot 1.2s steps(1) infinite;
+  }
+  .face-dot-2 {
+    animation-delay: 0.2s;
+  }
+  .face-dot-3 {
+    animation-delay: 0.4s;
+  }
+}
+
+@keyframes face-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1px);
+  }
+}
+@keyframes face-blink-open {
+  0%,
+  97% {
+    opacity: 1;
+  }
+  94% {
+    opacity: 0;
+  }
+}
+@keyframes face-blink-shut {
+  0%,
+  97% {
+    opacity: 0;
+  }
+  94% {
+    opacity: 1;
+  }
+}
+@keyframes face-frame {
+  0% {
+    opacity: 1;
+  }
+  33.33%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes face-dot {
+  0% {
+    opacity: 0.25;
+  }
+  30%,
+  100% {
+    opacity: 1;
+  }
+}

@@ -19,9 +19,17 @@ const SMILE: Rect[] = [
   [5, 9, 6, 1],
   [11, 8, 1, 1],
 ];
-// Mid-word: an open mouth with a dark inside.
+const EYES_SHUT: Rect[] = [
+  [3, 6, 3, 1],
+  [10, 6, 3, 1],
+];
+// Three talking mouths: closed line, half open, wide open (with a dark
+// inside). The half-open one is the still pose.
+const MOUTH_LINE: Rect[] = [[5, 9, 6, 1]];
 const MOUTH_OPEN: Rect[] = [[6, 8, 4, 2]];
 const MOUTH_INSIDE: Rect[] = [[7, 9, 2, 1]];
+const MOUTH_WIDE: Rect[] = [[5, 8, 6, 3]];
+const MOUTH_WIDE_INSIDE: Rect[] = [[6, 9, 4, 1]];
 
 const THINK_EYES: Rect[] = [
   [4, 2, 3, 3],
@@ -69,6 +77,24 @@ function Rects({ rects, className }: { rects: Rect[]; className?: string }) {
   ));
 }
 
+// Open eyes with their shine, plus shut eyes that only show for a blink.
+function Eyes() {
+  return (
+    <>
+      <g className="face-eyes-open">
+        <Rects rects={EYES_OPEN} />
+        <Rects rects={EYE_SHINE} className="fill-hi" />
+      </g>
+      <g className="face-eyes-shut">
+        <Rects rects={EYES_SHUT} />
+      </g>
+    </>
+  );
+}
+
+// Every animated frame is in the markup at once; CSS (face-* classes in
+// globals.css) only switches their opacity, so nothing re-renders while the
+// face moves. With motion off, the default opacities give a still pose.
 function Frame({ state }: { state: FaceState }) {
   switch (state) {
     case "thinking":
@@ -77,16 +103,28 @@ function Frame({ state }: { state: FaceState }) {
           <Rects rects={THINK_EYES} />
           <Rects rects={THINK_SHINE} className="fill-hi" />
           <Rects rects={THINK_MOUTH} />
-          <Rects rects={THINK_DOTS} />
+          {THINK_DOTS.map((dot, i) => (
+            <g key={i} className={`face-dot face-dot-${i + 1}`}>
+              <Rects rects={[dot]} />
+            </g>
+          ))}
         </>
       );
     case "talking":
       return (
         <>
-          <Rects rects={EYES_OPEN} />
-          <Rects rects={EYE_SHINE} className="fill-hi" />
-          <Rects rects={MOUTH_OPEN} />
-          <Rects rects={MOUTH_INSIDE} className="fill-screen" />
+          <Eyes />
+          <g className="face-mouth face-mouth-1">
+            <Rects rects={MOUTH_LINE} />
+          </g>
+          <g className="face-mouth face-mouth-2">
+            <Rects rects={MOUTH_OPEN} />
+            <Rects rects={MOUTH_INSIDE} className="fill-screen" />
+          </g>
+          <g className="face-mouth face-mouth-3">
+            <Rects rects={MOUTH_WIDE} />
+            <Rects rects={MOUTH_WIDE_INSIDE} className="fill-screen" />
+          </g>
         </>
       );
     case "sorry":
@@ -94,8 +132,7 @@ function Frame({ state }: { state: FaceState }) {
     default:
       return (
         <>
-          <Rects rects={EYES_OPEN} />
-          <Rects rects={EYE_SHINE} className="fill-hi" />
+          <Eyes />
           <Rects rects={SMILE} />
         </>
       );
@@ -127,7 +164,9 @@ export function PixelFace({
         aria-label={LABELS[state]}
         className="block h-full w-full"
       >
-        <Frame state={state} />
+        <g className={state === "sorry" ? undefined : "face-bob"}>
+          <Frame state={state} />
+        </g>
       </svg>
     </div>
   );
