@@ -2,7 +2,7 @@ import { nextStep } from "@/lib/bubble-step";
 import { openBubbles } from "@/lib/bubble-token";
 
 const LOST_REPLY_MESSAGE =
-  "Oops, I lost my train of thought there 😅 Ask me again?";
+  "Oops, I lost my train of thought there. Ask me again?";
 
 // Trades a sealed token for the reply's next bubble (and a fresh token for
 // whatever is still left). Stateless: everything needed is inside the

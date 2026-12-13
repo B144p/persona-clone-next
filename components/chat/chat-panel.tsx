@@ -98,7 +98,7 @@ export function ChatPanel() {
             }}
             placeholder={
               capReached
-                ? "Session limit reached — contact the real me 🙂"
+                ? "Session limit reached — contact the real me"
                 : "Ask me anything about him..."
             }
             disabled={busy || capReached}
@@ -121,7 +121,7 @@ export function ChatPanel() {
           ) : (
             <p className="text-xs text-muted-foreground">
               AI clone of a real person — limited memory, may be wrong.
-              Don&apos;t expect too much 🙂
+              Don&apos;t expect too much.
             </p>
           )}
           {overCounter && (
