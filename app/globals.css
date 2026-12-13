@@ -321,7 +321,7 @@
   padding: 0;
 }
 
-/* Block cursor. Blinks only when the visitor hasn't asked for less motion;
+/* Block cursor. Blinks only when motion is on (see the face below);
    otherwise it stays solid. */
 @keyframes cursor-blink {
   50% {
@@ -330,7 +330,9 @@
 }
 @utility cursor-blink {
   @media (prefers-reduced-motion: no-preference) {
-    animation: cursor-blink 1s steps(1) infinite;
+    :root:not([data-motion="off"]) & {
+      animation: cursor-blink 1s steps(1) infinite;
+    }
   }
 }
 
@@ -344,34 +346,35 @@
 
 /* Motion: only opacity and transform change, in whole steps, so the work
    stays on the compositor and the face moves like a pixel display rather
-   than sliding. */
+   than sliding. Runs only without reduced motion and with the motion
+   toggle on (data-motion, see lib/motion.ts). */
 @media (prefers-reduced-motion: no-preference) {
-  .face-bob {
+  :root:not([data-motion="off"]) .face-bob {
     animation: face-bob 2.4s steps(2, jump-none) infinite;
   }
-  .face-eyes-open {
+  :root:not([data-motion="off"]) .face-eyes-open {
     animation: face-blink-open 4.2s steps(1) infinite;
   }
-  .face-eyes-shut {
+  :root:not([data-motion="off"]) .face-eyes-shut {
     animation: face-blink-shut 4.2s steps(1) infinite;
   }
-  .face-mouth {
+  :root:not([data-motion="off"]) .face-mouth {
     opacity: 0;
     animation: face-frame 0.42s steps(1) infinite;
   }
-  .face-mouth-2 {
+  :root:not([data-motion="off"]) .face-mouth-2 {
     animation-delay: -0.14s;
   }
-  .face-mouth-3 {
+  :root:not([data-motion="off"]) .face-mouth-3 {
     animation-delay: -0.28s;
   }
-  .face-dot {
+  :root:not([data-motion="off"]) .face-dot {
     animation: face-dot 1.2s steps(1) infinite;
   }
-  .face-dot-2 {
+  :root:not([data-motion="off"]) .face-dot-2 {
     animation-delay: 0.2s;
   }
-  .face-dot-3 {
+  :root:not([data-motion="off"]) .face-dot-3 {
     animation-delay: 0.4s;
   }
 }
