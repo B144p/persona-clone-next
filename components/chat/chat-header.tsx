@@ -33,7 +33,10 @@ export function ChatHeader({
           <Menu />
           <span className="sr-only">Conversations</span>
         </Button>
-        <FaceScreen className="h-[54px] w-[72px] shrink-0 md:hidden" />
+        <FaceScreen
+          className="h-[54px] w-[72px] shrink-0 md:hidden"
+          faceClassName="w-12"
+        />
         <div className="flex min-w-0 flex-col gap-0.5">
           <div className="flex min-w-0 items-center gap-2">
             <h1 className="truncate font-display text-xl leading-none md:text-2xl tracking-wide text-primary">

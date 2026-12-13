@@ -1,17 +1,32 @@
 "use client";
 
 import { useChat } from "@/components/chat/chat-provider";
+import { faceState, statusText } from "@/components/chat/face-state";
+import { PixelFace } from "@/components/chat/pixel-face";
 import { cn } from "@/lib/utils";
 
 // The CRT box the pixel face lives in. Scanlines and vignette stay inside
-// it (crt-screen), never over the transcript.
-export function FaceScreen({ className }: { className?: string }) {
-  return <div className={cn("crt-screen grid place-items-center", className)} />;
+// it (crt-screen), never over the transcript. `faceClassName` sizes the face.
+export function FaceScreen({
+  className,
+  faceClassName,
+}: {
+  className?: string;
+  faceClassName?: string;
+}) {
+  const { active } = useChat();
+  return (
+    <div className={cn("crt-screen grid place-items-center", className)}>
+      <PixelFace state={faceState(active)} className={faceClassName} />
+    </div>
+  );
 }
 
 // One line of status text under the face, so the state is readable without
 // looking at the face (and by screen readers).
 export function StatusLine({ className }: { className?: string }) {
+  const { active } = useChat();
+  const state = faceState(active);
   return (
     <p
       role="status"
@@ -20,8 +35,11 @@ export function StatusLine({ className }: { className?: string }) {
         className,
       )}
     >
-      <span aria-hidden className="size-2 bg-primary" />
-      online
+      <span
+        aria-hidden
+        className={cn("size-2", state === "sorry" ? "bg-error" : "bg-primary")}
+      />
+      {statusText(state, active.slow)}
     </p>
   );
 }
@@ -62,6 +80,7 @@ export function MonitorPanel({
         className={cn(
           variant === "column" ? "aspect-[4/3] w-full" : "h-28 w-36 shrink-0",
         )}
+        faceClassName={variant === "column" ? "w-3/5" : "w-24"}
       />
       <div className="flex min-w-0 flex-col gap-3">
         <StatusLine />
