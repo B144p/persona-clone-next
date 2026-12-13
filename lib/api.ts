@@ -5,10 +5,13 @@ export interface ChatMessage {
 
 // `message` is the server's own on-brand text when it sent one, or "" when
 // the body carried none — callers substitute their own fallback for that.
+// `ref` is the short id the backend wrote in its error log line, when the
+// failure was on its side, so a visitor's report can be matched to it.
 export class ChatRequestError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly ref?: string,
   ) {
     super(message);
   }
@@ -41,13 +44,15 @@ async function postStep(path: string, body: unknown): Promise<BubbleStep> {
   });
   if (!res.ok) {
     let message = "";
+    let ref: string | undefined;
     try {
-      const parsed = (await res.json()) as { message?: string };
+      const parsed = (await res.json()) as { message?: string; ref?: string };
       if (parsed.message) message = parsed.message;
+      if (typeof parsed.ref === "string") ref = parsed.ref;
     } catch {
       // non-JSON error body — leave it to the caller's fallback
     }
-    throw new ChatRequestError(message, res.status);
+    throw new ChatRequestError(message, res.status, ref);
   }
   return (await res.json()) as BubbleStep;
 }

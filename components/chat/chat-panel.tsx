@@ -14,7 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 const COUNTER_THRESHOLD = Math.round(INPUT_CHAR_CAP * 0.8);
 
 export function ChatPanel() {
-  const { config, active, capReached, send, setDraft } = useChat();
+  const { config, active, capReached, send, retry, setDraft } =
+    useChat();
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const busy = active.phase !== "idle";
@@ -44,6 +45,14 @@ export function ChatPanel() {
             continued={
               bubble.replyId !== undefined &&
               active.bubbles[i - 1]?.replyId === bubble.replyId
+            }
+            onRetry={
+              bubble.retryable &&
+              !busy &&
+              !capReached &&
+              i === active.bubbles.length - 1
+                ? () => void retry(active.id)
+                : undefined
             }
           />
         ))}
