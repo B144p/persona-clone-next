@@ -29,8 +29,17 @@ export function ChatPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 border-b px-4 py-2 font-mono text-[11px] tracking-widest text-muted-foreground uppercase">
+        <span aria-hidden className="size-1.5 bg-primary" />
+        <span className="min-w-0 truncate">
+          transcript · {active.title}
+        </span>
+      </div>
 
-      <main className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <main className="flex-1 space-y-3 overflow-y-auto px-4 py-5">
+        <p className="font-display text-4xl leading-none tracking-wide text-primary">
+          HELLO, VISITOR
+        </p>
         {config && (
           <MessageBubble
             bubble={{ id: "intro", role: "assistant", content: config.introMessage }}
@@ -65,7 +74,7 @@ export function ChatPanel() {
               <button
                 key={q}
                 onClick={() => void send(q)}
-                className="rounded-full border border-border bg-card px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="cut-sm cut-edge-sm border border-input bg-transparent px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors [--edge:var(--t-line2)] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 {q}
               </button>
@@ -75,38 +84,46 @@ export function ChatPanel() {
         <div ref={bottomRef} />
       </main>
 
-      <footer className="border-t px-4 pb-4 pt-3">
+      <footer className="border-t px-3 pb-3 pt-3 md:px-4 md:pb-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void send(active.draft);
           }}
-          className="flex items-end gap-1.5 rounded-2xl border border-border bg-card p-1.5 pl-3 shadow-sm transition-colors has-[textarea:focus-visible]:border-ring/60 has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/25"
+          className="flex items-end gap-2"
         >
-          <Textarea
-            value={active.draft}
-            onChange={(e) => {
-              setDraft(active.id, e.target.value.slice(0, INPUT_CHAR_CAP));
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void send(active.draft);
+          <div className="cut-sm cut-edge-sm flex min-w-0 flex-1 items-start gap-2 border border-input bg-screen py-1.5 pl-3 pr-2 [--edge:var(--t-line2)] has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:[--edge:var(--t-accent)]">
+            <span
+              aria-hidden
+              className="font-display text-2xl leading-8 text-primary"
+            >
+              &gt;
+            </span>
+            <Textarea
+              value={active.draft}
+              onChange={(e) => {
+                setDraft(active.id, e.target.value.slice(0, INPUT_CHAR_CAP));
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void send(active.draft);
+                }
+              }}
+              placeholder={
+                capReached
+                  ? "Session limit reached — contact the real me"
+                  : "Ask me anything about him..."
               }
-            }}
-            placeholder={
-              capReached
-                ? "Session limit reached — contact the real me"
-                : "Ask me anything about him..."
-            }
-            disabled={busy || capReached}
-            rows={1}
-            className="max-h-32 min-h-8 flex-1 resize-none border-0 bg-transparent px-0 py-1.5 shadow-none focus-visible:ring-0"
-          />
+              disabled={busy || capReached}
+              rows={1}
+              className="max-h-32 min-h-8 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 shadow-none focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
+            />
+          </div>
           <Button
             type="submit"
             size="icon"
-            className="shrink-0 rounded-full"
+            className="cut-sm size-11 shrink-0 rounded-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
             disabled={busy || capReached || !active.draft.trim()}
           >
             <ArrowUp />
@@ -115,9 +132,9 @@ export function ChatPanel() {
         </form>
         <div className="mt-1.5 flex items-center justify-between gap-2">
           {active.inputError ? (
-            <p className="text-xs text-destructive">{active.inputError}</p>
+            <p className="font-mono text-[11px] text-destructive">{active.inputError}</p>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="font-mono text-[11px] text-muted-foreground">
               AI clone of a real person — limited memory, may be wrong.
               Don&apos;t expect too much.
             </p>

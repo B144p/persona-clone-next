@@ -18,8 +18,8 @@ export interface Bubble {
 }
 
 // `continued`: this bubble follows another bubble of the same reply. It sits
-// closer and squares its top corner so a reply reads as one run of texts,
-// the way messaging apps group consecutive messages from one sender.
+// closer so a reply reads as one run of texts, the way messaging apps group
+// consecutive messages from one sender.
 // `onRetry`: set only on the latest error bubble while nothing is pending.
 export function MessageBubble({
   bubble,
@@ -43,10 +43,10 @@ export function MessageBubble({
         className={cn(
           "max-w-[85%] px-4 py-2.5 text-sm leading-relaxed sm:max-w-[75%]",
           isUser
-            ? "rounded-2xl rounded-br-sm border border-border/60 bg-secondary text-secondary-foreground"
-            : "rounded-2xl rounded-bl-sm bg-muted text-foreground",
-          continued && !isUser && "rounded-tl-sm",
-          bubble.error && "border border-destructive/40",
+            ? "cut-sm bg-primary text-primary-foreground"
+            : bubble.error
+              ? "border border-l-2 border-error-line border-l-error bg-error-bg text-error-text"
+              : "cut-sm cut-edge-sm border bg-panel2 text-foreground",
         )}
       >
         {isUser ? (
@@ -57,9 +57,9 @@ export function MessageBubble({
           </div>
         )}
         {bubble.error && (onRetry || bubble.errorRef) && (
-          <div className="mt-1.5 flex items-center justify-between gap-3">
+          <div className="mt-2 flex items-center justify-between gap-3">
             {bubble.errorRef ? (
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-[11px] text-ref">
                 ref {bubble.errorRef}
               </span>
             ) : (
@@ -71,6 +71,7 @@ export function MessageBubble({
                 variant="outline"
                 size="xs"
                 onClick={onRetry}
+                className="cut-sm rounded-none border-error-line bg-transparent text-error-text hover:bg-error-line/40 hover:text-error-text focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-error"
               >
                 <RotateCw data-icon="inline-start" />
                 Retry

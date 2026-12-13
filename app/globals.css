@@ -274,3 +274,16 @@
   background: none;
   padding: 0;
 }
+
+/* Block cursor. Blinks only when the visitor hasn't asked for less motion;
+   otherwise it stays solid. */
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@utility cursor-blink {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: cursor-blink 1s steps(1) infinite;
+  }
+}
