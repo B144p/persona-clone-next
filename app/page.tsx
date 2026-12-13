@@ -1,8 +1,6 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { AppSidebar } from "@/components/app-sidebar";
-import { ChatPanel } from "@/components/chat/chat-panel";
 import { ChatProvider } from "@/components/chat/chat-provider";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { ChatShell } from "@/components/chat/chat-shell";
 import { prefetchConfig } from "@/features/config/server";
 import { getQueryClient } from "@/lib/query-client";
 
@@ -13,12 +11,7 @@ export default async function ChatPage() {
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <ChatProvider>
-        <SidebarProvider>
-          <AppSidebar />
-          <SidebarInset>
-            <ChatPanel />
-          </SidebarInset>
-        </SidebarProvider>
+        <ChatShell />
       </ChatProvider>
     </HydrationBoundary>
   );

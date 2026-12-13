@@ -2,7 +2,6 @@
 
 import { ArrowUp } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { ChatHeader } from "@/components/chat/chat-header";
 import { INPUT_CHAR_CAP, useChat } from "@/components/chat/chat-provider";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { TypingIndicator } from "@/components/chat/typing-indicator";
@@ -29,8 +28,7 @@ export function ChatPanel() {
   const overCounter = active.draft.length > COUNTER_THRESHOLD;
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col">
-      <ChatHeader personaName={config?.personaName ?? ""} />
+    <div className="flex min-h-0 flex-1 flex-col">
 
       <main className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {config && (

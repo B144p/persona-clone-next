@@ -164,6 +164,76 @@
   );
 }
 
+/* The clip-path also cuts the border off at the two cut corners. These
+   draw the missing diagonal edge back in, as two corner gradients in the
+   element's border color (set --edge to change it). 8.49px is the cut's
+   distance from the corner (12 / √2); 5.66px is the same for 8px. */
+@utility cut-edge {
+  background-image:
+    linear-gradient(
+      135deg,
+      transparent 8.2px,
+      var(--edge, var(--t-line)) 8.2px 9.6px,
+      transparent 9.6px
+    ),
+    linear-gradient(
+      315deg,
+      transparent 8.2px,
+      var(--edge, var(--t-line)) 8.2px 9.6px,
+      transparent 9.6px
+    );
+  background-size: 14px 14px;
+  background-position:
+    top left,
+    bottom right;
+  background-repeat: no-repeat;
+}
+@utility cut-edge-sm {
+  background-image:
+    linear-gradient(
+      135deg,
+      transparent 5.4px,
+      var(--edge, var(--t-line)) 5.4px 6.8px,
+      transparent 6.8px
+    ),
+    linear-gradient(
+      315deg,
+      transparent 5.4px,
+      var(--edge, var(--t-line)) 5.4px 6.8px,
+      transparent 6.8px
+    );
+  background-size: 10px 10px;
+  background-position:
+    top left,
+    bottom right;
+  background-repeat: no-repeat;
+}
+
+/* CRT screen: inset glow and a bezel; scanlines and vignette are layered
+   on top inside the screen only, never over text. */
+@utility crt-screen {
+  background: var(--t-screen);
+  border: 2px solid var(--t-line2);
+  box-shadow:
+    inset 0 0 28px rgb(102 255 153 / 0.18),
+    0 0 0 6px var(--t-panel2);
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgb(0 0 0 / 0.32) 0 1px,
+        transparent 1px 3px
+      ),
+      radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.5));
+  }
+}
+
 /* Minimal markdown styling for persona chat bubbles */
 .prose-chat :is(p, ul, ol) {
   margin-block: 0.4rem;
