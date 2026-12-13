@@ -178,22 +178,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   // Reuses an existing empty conversation instead of piling up duplicate
   // "New chat" entries — checked against every conversation, not just
   // whichever one happens to be active right now.
-  const newChat = useCallback(() => {
-    const existingEmpty = conversationsRef.current.find(
-      (c) => c.bubbles.length === 0,
-    );
-    if (existingEmpty) {
-      setActiveId(existingEmpty.id);
-      return;
-    }
-    const conv = makeConversation();
-    setConversations((prev) => [conv, ...prev]);
-    setActiveId(conv.id);
-  }, []);
-
-  // A conversation you leave mid-reveal shows its bubble in full when you
-  // come back, instead of typing it out again.
-  const selectChat = useCallback(
+  // Switches the active conversation. One you leave mid-reveal shows its
+  // bubble in full when you come back, instead of typing it out again.
+  const switchTo = useCallback(
     (id: string) => {
       const leaving = activeIdRef.current;
       if (leaving !== id) {
@@ -203,6 +190,21 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     },
     [updateConversation],
   );
+
+  const newChat = useCallback(() => {
+    const existingEmpty = conversationsRef.current.find(
+      (c) => c.bubbles.length === 0,
+    );
+    if (existingEmpty) {
+      switchTo(existingEmpty.id);
+      return;
+    }
+    const conv = makeConversation();
+    setConversations((prev) => [conv, ...prev]);
+    switchTo(conv.id);
+  }, [switchTo]);
+
+  const selectChat = switchTo;
 
   const finishReveal = useCallback(
     (convId: string, bubbleId: string) => {
