@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 const COUNTER_THRESHOLD = Math.round(INPUT_CHAR_CAP * 0.8);
 
 export function ChatPanel() {
-  const { config, active, capReached, send, retry, setDraft } =
+  const { config, active, capReached, send, retry, setDraft, finishReveal } =
     useChat();
   const scrollRef = useRef<HTMLElement>(null);
 
@@ -25,7 +25,7 @@ export function ChatPanel() {
   useEffect(() => {
     const el = scrollRef.current;
     el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [active.bubbles, active.phase]);
+  }, [active.bubbles, active.phase, active.revealId]);
 
   const userCount = active.bubbles.filter((b) => b.role === "user").length;
   const showChips = config !== null && userCount === 0 && !busy;
@@ -79,12 +79,14 @@ export function ChatPanel() {
                   ? () => void retry(active.id)
                   : undefined
               }
+              typing={bubble.id === active.revealId}
+              onTyped={() => finishReveal(active.id, bubble.id)}
             />
           ))}
           {/* Shown for the whole reply, not just the first wait — between
               bubbles it's the "typing…" that makes the pacing read as a
               person. `slow` is only ever set while nothing has arrived yet. */}
-          {busy && <TypingIndicator slow={active.slow} />}
+          {busy && !active.revealId && <TypingIndicator slow={active.slow} />}
 
           {showChips && (
             <div className="flex flex-wrap gap-2 pt-1">

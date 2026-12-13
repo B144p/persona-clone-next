@@ -40,6 +40,9 @@ export interface Conversation {
   phase: Phase;
   slow: boolean;
   inputError: string | null;
+  // The assistant bubble that is typing itself out on screen right now, if
+  // any. Only the newest bubble types; everything else shows in full.
+  revealId: string | null;
 }
 
 interface ChatContextValue {
@@ -55,6 +58,8 @@ interface ChatContextValue {
   newChat: () => void;
   selectChat: (id: string) => void;
   setDraft: (id: string, text: string) => void;
+  // Called when a bubble has finished typing out.
+  finishReveal: (convId: string, bubbleId: string) => void;
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null);
@@ -68,6 +73,7 @@ function makeConversation(): Conversation {
     phase: "idle",
     slow: false,
     inputError: null,
+    revealId: null,
   };
 }
 
@@ -185,9 +191,27 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     setActiveId(conv.id);
   }, []);
 
-  const selectChat = useCallback((id: string) => {
-    setActiveId(id);
-  }, []);
+  // A conversation you leave mid-reveal shows its bubble in full when you
+  // come back, instead of typing it out again.
+  const selectChat = useCallback(
+    (id: string) => {
+      const leaving = activeIdRef.current;
+      if (leaving !== id) {
+        updateConversation(leaving, (conv) => ({ ...conv, revealId: null }));
+      }
+      setActiveId(id);
+    },
+    [updateConversation],
+  );
+
+  const finishReveal = useCallback(
+    (convId: string, bubbleId: string) => {
+      updateConversation(convId, (conv) =>
+        conv.revealId === bubbleId ? { ...conv, revealId: null } : conv,
+      );
+    },
+    [updateConversation],
+  );
 
   // Requests a reply to `history` (whose last entry is the user's message)
   // and reveals it in conversation `convId`. Shared by send() and retry():
@@ -232,17 +256,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       // toHistory folds them back into a single turn next time.
       const replyId = crypto.randomUUID();
       const appendAssistant = (text: string) => {
+        const id = crypto.randomUUID();
         updateConversation(convId, (conv) => ({
           ...conv,
           bubbles: [
             ...conv.bubbles,
-            {
-              id: crypto.randomUUID(),
-              replyId,
-              role: "assistant",
-              content: text,
-            },
+            { id, replyId, role: "assistant", content: text },
           ],
+          revealId: id,
         }));
       };
       // `retryable`: sending the same message again could help. Only before
@@ -408,6 +429,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       newChat,
       selectChat,
       setDraft,
+      finishReveal,
     }),
     [
       config,
@@ -420,6 +442,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       newChat,
       selectChat,
       setDraft,
+      finishReveal,
     ],
   );
 
