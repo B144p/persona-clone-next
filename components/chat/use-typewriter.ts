@@ -5,6 +5,14 @@ const CHARS_PER_SECOND = 60;
 // Long bubbles speed up so no reveal takes longer than this.
 const MAX_REVEAL_MS = 1200;
 
+// How long `text` takes to type out, or 0 when motion is off. The chat
+// waits this out before the next bubble's typing delay starts, so a reveal
+// is never cut short by the bubble after it.
+export function revealDuration(text: string): number {
+  if (!motionAllowed()) return 0;
+  return Math.min((text.length / CHARS_PER_SECOND) * 1000, MAX_REVEAL_MS);
+}
+
 // Types `text` out on the client. Bubbles still arrive whole from the
 // backend; this only paces how they appear.
 //
@@ -32,13 +40,16 @@ export function useTypewriter(
       return () => cancelAnimationFrame(frame);
     }
 
-    const duration = Math.min(
-      (text.length / CHARS_PER_SECOND) * 1000,
-      MAX_REVEAL_MS,
-    );
-    const start = performance.now();
+    const duration = revealDuration(text);
+    // Timed from the first frame's own timestamp: a frame's time can be
+    // earlier than performance.now() read here, which would make progress
+    // negative and slice() show nearly the whole text for a frame.
+    let start: number | null = null;
     const tick = (now: number) => {
-      const progress = Math.min((now - start) / duration, 1);
+      start ??= now;
+      // An empty bubble has nothing to type: done on the first frame.
+      const progress =
+        duration > 0 ? Math.min((now - start) / duration, 1) : 1;
       if (progress >= 1) {
         setShown(null);
         onDoneRef.current();

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { Bubble } from "./message-bubble";
+import { revealDuration } from "./use-typewriter";
 import { useConfig, type PublicConfig } from "@/features/config/client";
 import {
   ChatRequestError,
@@ -305,7 +306,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             phase: "typing",
             slow: false,
           }));
-          await sleep(step.nextDelayMs ?? 0);
+          // The bubble on screen types out first; the server's typing
+          // delay for the next one only starts after that.
+          await sleep(revealDuration(step.bubble) + (step.nextDelayMs ?? 0));
           step = await nextBubble(step.token);
           appendAssistant(step.bubble);
         }
