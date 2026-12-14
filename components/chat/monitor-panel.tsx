@@ -95,9 +95,12 @@ export function MonitorPanel({
         faceClassName={variant === "column" ? "w-3/5" : "w-24"}
       />
       <div className="flex min-w-0 flex-col gap-3">
-        <StatusLine />
+        {/* The toggle sits quietly at the end of the status line. */}
+        <div className="flex items-center justify-between gap-3">
+          <StatusLine />
+          <MotionToggle />
+        </div>
         {readout}
-        <MotionToggle />
       </div>
     </section>
   );

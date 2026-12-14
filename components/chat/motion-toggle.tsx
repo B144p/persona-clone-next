@@ -26,8 +26,13 @@ export function MotionToggle({ className }: { className?: string }) {
   // The system setting wins; the toggle can't turn motion back on over it.
   if (systemReduced) {
     return (
-      <p className={cn("font-mono text-[11px] text-muted-foreground", className)}>
-        motion off (system setting)
+      <p
+        className={cn(
+          "shrink-0 font-mono text-[11px] text-muted-foreground/70",
+          className,
+        )}
+      >
+        motion off (system)
       </p>
     );
   }
@@ -37,7 +42,10 @@ export function MotionToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => setMotionToggle(!on)}
       className={cn(
-        "w-fit rounded-[6px] border border-input px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        // Quiet on purpose: plain small text, no box. It still needs to be
+        // here (moving content needs an on-page way to stop it), and it
+        // keeps a 24px-high target.
+        "h-6 w-fit shrink-0 rounded-[4px] px-1 font-mono text-[11px] text-muted-foreground/70 underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >
