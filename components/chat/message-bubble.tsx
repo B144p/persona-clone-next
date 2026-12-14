@@ -49,8 +49,14 @@ export function MessageBubble({
           isUser
             ? "cut-sm bg-primary text-primary-foreground"
             : bubble.error
-              ? "border border-l-2 border-error-line border-l-error bg-error-bg text-error-text"
-              : "cut-sm cut-edge-sm border bg-panel2 text-foreground",
+              ? "rounded-[4px_12px_12px_4px] border border-l-[3px] border-error-line border-l-error bg-error-bg text-error-text"
+              : cn(
+                  "border bg-panel2 text-foreground",
+                  // Joined to the bubble above it by a tight corner.
+                  continued
+                    ? "rounded-[3px_12px_12px_12px]"
+                    : "rounded-[12px_12px_12px_3px]",
+                ),
         )}
       >
         {isUser ? (
@@ -75,7 +81,7 @@ export function MessageBubble({
                 variant="outline"
                 size="xs"
                 onClick={onRetry}
-                className="cut-sm rounded-none border-error-line bg-transparent text-error-text hover:bg-error-line/40 hover:text-error-text focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-error"
+                className="rounded-[6px] border-error bg-transparent text-error-text hover:bg-error-line/40 hover:text-error-text focus-visible:ring-2 focus-visible:ring-error"
               >
                 <RotateCw data-icon="inline-start" />
                 Retry

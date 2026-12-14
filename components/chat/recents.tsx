@@ -17,7 +17,7 @@ export function Recents({ onPick }: { onPick?: () => void }) {
           newChat();
           onPick?.();
         }}
-        className="cut-sm flex h-10 items-center gap-2 border border-input bg-panel2 px-3 text-sm transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex h-10 items-center gap-2 rounded-[8px] border border-input bg-panel2 px-3 text-sm transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <SquarePen className="size-4" />
         New chat
@@ -39,10 +39,10 @@ export function Recents({ onPick }: { onPick?: () => void }) {
                   onPick?.();
                 }}
                 className={cn(
-                  "flex w-full items-center gap-2 border-l-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  "flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isActive
-                    ? "border-primary bg-panel2 text-foreground"
-                    : "border-transparent text-muted-foreground hover:bg-panel2 hover:text-foreground",
+                    ? "bg-panel2 text-foreground"
+                    : "text-muted-foreground hover:bg-panel2 hover:text-foreground",
                 )}
               >
                 <span className="truncate">{conv.title}</span>

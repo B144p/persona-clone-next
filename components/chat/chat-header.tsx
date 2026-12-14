@@ -34,7 +34,7 @@ export function ChatHeader({
           <span className="sr-only">Conversations</span>
         </Button>
         <FaceScreen
-          className="h-[54px] w-[72px] shrink-0 md:hidden"
+          className="h-[54px] w-[72px] shrink-0 [--screen-radius:10px] md:hidden"
           faceClassName="w-12"
         />
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -42,7 +42,7 @@ export function ChatHeader({
             <h1 className="truncate font-display text-xl leading-none md:text-2xl tracking-wide text-primary">
               {personaName || "…"}
             </h1>
-            <span className="cut-sm shrink-0 bg-primary px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-widest text-primary-foreground uppercase">
+            <span className="shrink-0 rounded-[4px] border border-input px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-widest text-foreground uppercase">
               AI clone
             </span>
           </div>
@@ -53,9 +53,8 @@ export function ChatHeader({
         <PopoverTrigger
           render={
             <Button
-              variant="outline"
               size="sm"
-              className="cut-sm shrink-0 rounded-none focus-visible:ring-2 focus-visible:ring-inset"
+              className="cut-sm shrink-0 rounded-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
             />
           }
         >

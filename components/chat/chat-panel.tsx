@@ -85,7 +85,7 @@ export function ChatPanel() {
                 <button
                   key={q}
                   onClick={() => void send(q)}
-                  className="cut-sm cut-edge-sm border border-input bg-transparent px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors [--edge:var(--t-line2)] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="rounded-[8px] border border-input bg-transparent px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   {q}
                 </button>
@@ -137,7 +137,7 @@ export function ChatPanel() {
             <Button
               type="submit"
               size="icon"
-              className="cut-sm size-11 shrink-0 rounded-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
+              className="size-11 shrink-0 rounded-[10px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
               disabled={busy || capReached || !active.draft.trim()}
             >
               <ArrowUp />
