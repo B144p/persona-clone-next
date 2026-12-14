@@ -22,7 +22,7 @@ export function ChatHeader({
   onOpenMenu: () => void;
 }) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b bg-panel/80 px-3 py-2 md:px-4 md:py-3">
+    <header className="flex items-center justify-between gap-3 px-3 pt-2 md:h-[60px] md:px-[22px] md:pt-4">
       <div className="flex min-w-0 items-center gap-2 md:gap-3">
         <Button
           variant="ghost"
