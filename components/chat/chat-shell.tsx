@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChatHeader } from "@/components/chat/chat-header";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { useChat } from "@/components/chat/chat-provider";
 import { MonitorPanel } from "@/components/chat/monitor-panel";
+import { MotionToggle } from "@/components/chat/motion-toggle";
 import { Recents } from "@/components/chat/recents";
 import {
   Sheet,
@@ -12,6 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { getMotionToggle } from "@/lib/motion";
 
 // The desk: a top bar, then
 // - lg (≥1024): a 320px column with the monitor and recents, transcript right;
@@ -21,6 +23,12 @@ import {
 export function ChatShell() {
   const { config } = useChat();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Apply a saved "motion off" to <html> on load, before any toggle is on
+  // screen (a phone only shows one inside the sheet).
+  useEffect(() => {
+    getMotionToggle();
+  }, []);
 
   return (
     <div className="flex h-dvh flex-col">
@@ -57,6 +65,7 @@ export function ChatShell() {
           <div className="overflow-y-auto px-4 pb-4">
             <Recents onPick={() => setMenuOpen(false)} />
           </div>
+          <MotionToggle className="mx-4 mt-auto mb-4" />
         </SheetContent>
       </Sheet>
     </div>

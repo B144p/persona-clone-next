@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { Bubble } from "./message-bubble";
+import { revealDuration } from "./use-typewriter";
 import { useConfig, type PublicConfig } from "@/features/config/client";
 import {
   ChatRequestError,
@@ -40,6 +41,9 @@ export interface Conversation {
   phase: Phase;
   slow: boolean;
   inputError: string | null;
+  // The assistant bubble that is typing itself out on screen right now, if
+  // any. Only the newest bubble types; everything else shows in full.
+  revealId: string | null;
 }
 
 interface ChatContextValue {
@@ -55,6 +59,8 @@ interface ChatContextValue {
   newChat: () => void;
   selectChat: (id: string) => void;
   setDraft: (id: string, text: string) => void;
+  // Called when a bubble has finished typing out.
+  finishReveal: (convId: string, bubbleId: string) => void;
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null);
@@ -68,6 +74,7 @@ function makeConversation(): Conversation {
     phase: "idle",
     slow: false,
     inputError: null,
+    revealId: null,
   };
 }
 
@@ -172,22 +179,45 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   // Reuses an existing empty conversation instead of piling up duplicate
   // "New chat" entries — checked against every conversation, not just
   // whichever one happens to be active right now.
+  // Switches the active conversation. One you leave mid-reveal shows its
+  // bubble in full when you come back, instead of typing it out again.
+  const switchTo = useCallback(
+    (id: string) => {
+      const leaving = activeIdRef.current;
+      if (leaving !== id) {
+        updateConversation(leaving, (conv) => ({ ...conv, revealId: null }));
+      }
+      // Set now, not after the next render, so a second switch before then
+      // knows which conversation it is leaving.
+      activeIdRef.current = id;
+      setActiveId(id);
+    },
+    [updateConversation],
+  );
+
   const newChat = useCallback(() => {
     const existingEmpty = conversationsRef.current.find(
       (c) => c.bubbles.length === 0,
     );
     if (existingEmpty) {
-      setActiveId(existingEmpty.id);
+      switchTo(existingEmpty.id);
       return;
     }
     const conv = makeConversation();
     setConversations((prev) => [conv, ...prev]);
-    setActiveId(conv.id);
-  }, []);
+    switchTo(conv.id);
+  }, [switchTo]);
 
-  const selectChat = useCallback((id: string) => {
-    setActiveId(id);
-  }, []);
+  const selectChat = switchTo;
+
+  const finishReveal = useCallback(
+    (convId: string, bubbleId: string) => {
+      updateConversation(convId, (conv) =>
+        conv.revealId === bubbleId ? { ...conv, revealId: null } : conv,
+      );
+    },
+    [updateConversation],
+  );
 
   // Requests a reply to `history` (whose last entry is the user's message)
   // and reveals it in conversation `convId`. Shared by send() and retry():
@@ -232,17 +262,16 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       // toHistory folds them back into a single turn next time.
       const replyId = crypto.randomUUID();
       const appendAssistant = (text: string) => {
+        const id = crypto.randomUUID();
         updateConversation(convId, (conv) => ({
           ...conv,
           bubbles: [
             ...conv.bubbles,
-            {
-              id: crypto.randomUUID(),
-              replyId,
-              role: "assistant",
-              content: text,
-            },
+            { id, replyId, role: "assistant", content: text },
           ],
+          // Types out only in the conversation on screen. One that arrives
+          // while the visitor is elsewhere is just there in full on return.
+          revealId: convId === activeIdRef.current ? id : null,
         }));
       };
       // `retryable`: sending the same message again could help. Only before
@@ -282,7 +311,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             phase: "typing",
             slow: false,
           }));
-          await sleep(step.nextDelayMs ?? 0);
+          // The bubble on screen types out first; the server's typing
+          // delay for the next one only starts after that.
+          await sleep(revealDuration(step.bubble) + (step.nextDelayMs ?? 0));
           step = await nextBubble(step.token);
           appendAssistant(step.bubble);
         }
@@ -408,6 +439,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       newChat,
       selectChat,
       setDraft,
+      finishReveal,
     }),
     [
       config,
@@ -420,6 +452,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       newChat,
       selectChat,
       setDraft,
+      finishReveal,
     ],
   );
 

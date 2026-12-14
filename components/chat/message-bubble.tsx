@@ -1,5 +1,6 @@
 import { RotateCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { useTypewriter } from "@/components/chat/use-typewriter";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -21,16 +22,22 @@ export interface Bubble {
 // closer so a reply reads as one run of texts, the way messaging apps group
 // consecutive messages from one sender.
 // `onRetry`: set only on the latest error bubble while nothing is pending.
+// `typing`: this bubble types itself out; `onTyped` fires when it's done.
 export function MessageBubble({
   bubble,
   continued = false,
   onRetry,
+  typing = false,
+  onTyped,
 }: {
   bubble: Bubble;
   continued?: boolean;
   onRetry?: () => void;
+  typing?: boolean;
+  onTyped?: () => void;
 }) {
   const isUser = bubble.role === "user";
+  const typed = useTypewriter(bubble.content, typing, () => onTyped?.());
   return (
     <div
       className={cn(
@@ -62,6 +69,19 @@ export function MessageBubble({
       >
         {isUser ? (
           <p className="whitespace-pre-wrap">{bubble.content}</p>
+        ) : typed !== null ? (
+          // Mid-reveal: plain text, so half-typed markdown like "**bold"
+          // never flashes. Screen readers get the full text right away; the
+          // typed copy is only for the eye.
+          <>
+            <div className="sr-only">
+              <ReactMarkdown>{bubble.content}</ReactMarkdown>
+            </div>
+            <p aria-hidden className="whitespace-pre-wrap">
+              {typed}
+              <span className="ml-0.5 inline-block h-[1.1em] w-2 translate-y-[0.2em] bg-primary" />
+            </p>
+          </>
         ) : (
           <div className="prose-chat">
             <ReactMarkdown>{bubble.content}</ReactMarkdown>

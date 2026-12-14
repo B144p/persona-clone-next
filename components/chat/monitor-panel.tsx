@@ -2,6 +2,7 @@
 
 import { useChat } from "@/components/chat/chat-provider";
 import { faceState, statusText } from "@/components/chat/face-state";
+import { MotionToggle } from "@/components/chat/motion-toggle";
 import { PixelFace } from "@/components/chat/pixel-face";
 import { cn } from "@/lib/utils";
 
@@ -94,7 +95,11 @@ export function MonitorPanel({
         faceClassName={variant === "column" ? "w-3/5" : "w-24"}
       />
       <div className="flex min-w-0 flex-col gap-3">
-        <StatusLine />
+        {/* The toggle sits quietly at the end of the status line. */}
+        <div className="flex items-center justify-between gap-3">
+          <StatusLine />
+          <MotionToggle />
+        </div>
         {readout}
       </div>
     </section>
