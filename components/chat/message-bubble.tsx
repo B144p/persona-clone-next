@@ -36,12 +36,16 @@ export function MessageBubble({
       className={cn(
         "flex",
         isUser ? "justify-end" : "justify-start",
-        continued && "-mt-2",
+        // 3px apart inside a reply, 12px between turns (the column gap).
+        continued && "-mt-[9px]",
       )}
     >
       <div
         className={cn(
-          "max-w-[85%] px-4 py-2.5 text-sm leading-relaxed sm:max-w-[75%]",
+          "px-4 py-2.5 text-sm leading-relaxed",
+          // The board's widths: the visitor's bubbles stay narrower than
+          // the clone's, on a phone and wider.
+          isUser ? "max-w-[82%] md:max-w-[70%]" : "max-w-[90%] md:max-w-[82%]",
           isUser
             ? "cut-sm bg-primary text-primary-foreground"
             : bubble.error

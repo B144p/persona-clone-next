@@ -43,114 +43,120 @@ export function ChatPanel() {
           transcript instead of stretching the page below the screen. */}
       <main
         ref={scrollRef}
-        className="relative flex-1 space-y-3 overflow-y-auto px-4 py-5"
+        className="relative flex-1 overflow-y-auto py-4 md:py-5"
       >
-        <p className="font-display text-4xl leading-none tracking-wide text-primary">
-          HELLO, VISITOR
-        </p>
-        {config && (
-          <MessageBubble
-            bubble={{ id: "intro", role: "assistant", content: config.introMessage }}
-          />
-        )}
-        {active.bubbles.map((bubble, i) => (
-          <MessageBubble
-            key={bubble.id}
-            bubble={bubble}
-            continued={
-              bubble.replyId !== undefined &&
-              active.bubbles[i - 1]?.replyId === bubble.replyId
-            }
-            onRetry={
-              bubble.retryable &&
-              !busy &&
-              !capReached &&
-              i === active.bubbles.length - 1
-                ? () => void retry(active.id)
-                : undefined
-            }
-          />
-        ))}
-        {/* Shown for the whole reply, not just the first wait — between
-            bubbles it's the "typing…" that makes the pacing read as a
-            person. `slow` is only ever set while nothing has arrived yet. */}
-        {busy && <TypingIndicator slow={active.slow} />}
+        {/* The conversation reads as a centered column, not the full width
+            of the panel: at most 720px including its 24px sides. */}
+        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-3 px-3.5 md:px-6">
+          <p className="font-display text-4xl leading-none tracking-wide text-primary">
+            HELLO, VISITOR
+          </p>
+          {config && (
+            <MessageBubble
+              bubble={{ id: "intro", role: "assistant", content: config.introMessage }}
+            />
+          )}
+          {active.bubbles.map((bubble, i) => (
+            <MessageBubble
+              key={bubble.id}
+              bubble={bubble}
+              continued={
+                bubble.replyId !== undefined &&
+                active.bubbles[i - 1]?.replyId === bubble.replyId
+              }
+              onRetry={
+                bubble.retryable &&
+                !busy &&
+                !capReached &&
+                i === active.bubbles.length - 1
+                  ? () => void retry(active.id)
+                  : undefined
+              }
+            />
+          ))}
+          {/* Shown for the whole reply, not just the first wait — between
+              bubbles it's the "typing…" that makes the pacing read as a
+              person. `slow` is only ever set while nothing has arrived yet. */}
+          {busy && <TypingIndicator slow={active.slow} />}
 
-        {showChips && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {config.suggestedQuestions.map((q) => (
-              <button
-                key={q}
-                onClick={() => void send(q)}
-                className="cut-sm cut-edge-sm border border-input bg-transparent px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors [--edge:var(--t-line2)] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
+          {showChips && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {config.suggestedQuestions.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => void send(q)}
+                  className="cut-sm cut-edge-sm border border-input bg-transparent px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors [--edge:var(--t-line2)] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </main>
 
-      <footer className="border-t px-3 pb-3 pt-3 md:px-4 md:pb-4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send(active.draft);
-          }}
-          className="flex items-end gap-2"
-        >
-          <div className="cut-sm cut-edge-sm flex min-w-0 flex-1 items-start gap-2 border border-input bg-screen py-1.5 pl-3 pr-2 [--edge:var(--t-line2)] has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:[--edge:var(--t-accent)]">
-            <span
-              aria-hidden
-              className="font-display text-2xl leading-8 text-primary"
-            >
-              &gt;
-            </span>
-            <Textarea
-              value={active.draft}
-              onChange={(e) => {
-                setDraft(active.id, e.target.value.slice(0, INPUT_CHAR_CAP));
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void send(active.draft);
-                }
-              }}
-              placeholder={
-                capReached
-                  ? "Session limit reached — contact the real me"
-                  : "Ask me anything about him..."
-              }
-              disabled={busy || capReached}
-              rows={1}
-              className="max-h-32 min-h-8 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 shadow-none focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
-            />
-          </div>
-          <Button
-            type="submit"
-            size="icon"
-            className="cut-sm size-11 shrink-0 rounded-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
-            disabled={busy || capReached || !active.draft.trim()}
+      <footer className="border-t px-3 pt-2.5 pb-3.5 md:px-6 md:pt-3">
+        <div className="mx-auto w-full max-w-[720px]">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(active.draft);
+            }}
+            className="flex items-end gap-2"
           >
-            <ArrowUp />
-            <span className="sr-only">Send</span>
-          </Button>
-        </form>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          {active.inputError ? (
-            <p className="font-mono text-[11px] text-destructive">{active.inputError}</p>
-          ) : (
-            <p className="font-mono text-[11px] text-muted-foreground">
-              AI clone of a real person — limited memory, may be wrong.
-              Don&apos;t expect too much.
-            </p>
-          )}
-          {overCounter && (
-            <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
-              {active.draft.length}/{INPUT_CHAR_CAP}
-            </p>
-          )}
+            <div className="cut-sm cut-edge-sm flex min-w-0 flex-1 items-start gap-2 border border-input bg-screen py-1.5 pl-3 pr-2 [--edge:var(--t-line2)] has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:[--edge:var(--t-accent)]">
+              <span
+                aria-hidden
+                className="font-display text-2xl leading-8 text-primary"
+              >
+                &gt;
+              </span>
+              <Textarea
+                value={active.draft}
+                onChange={(e) => {
+                  setDraft(active.id, e.target.value.slice(0, INPUT_CHAR_CAP));
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void send(active.draft);
+                  }
+                }}
+                placeholder={
+                  capReached
+                    ? "Session limit reached — contact the real me"
+                    : "Ask me anything about him..."
+                }
+                disabled={busy || capReached}
+                rows={1}
+                className="max-h-32 min-h-8 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 shadow-none focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
+              />
+            </div>
+            <Button
+              type="submit"
+              size="icon"
+              className="cut-sm size-11 shrink-0 rounded-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
+              disabled={busy || capReached || !active.draft.trim()}
+            >
+              <ArrowUp />
+              <span className="sr-only">Send</span>
+            </Button>
+          </form>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            {active.inputError ? (
+              <p className="font-mono text-[11px] text-destructive">{active.inputError}</p>
+            ) : (
+              <p className="font-mono text-[11px] text-muted-foreground">
+                AI clone of a real person — limited memory, may be wrong.
+                Don&apos;t expect too much.
+              </p>
+            )}
+            {overCounter && (
+              <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {active.draft.length}/{INPUT_CHAR_CAP}
+              </p>
+            )}
+          </div>
         </div>
       </footer>
     </div>
