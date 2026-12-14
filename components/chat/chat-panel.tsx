@@ -112,11 +112,11 @@ export function ChatPanel() {
             // One box holds the prompt, the input and Send, as on the board.
             // Send stays at the bottom as the input grows; the prompt stays
             // by the first line.
-            className="cut-sm cut-edge-sm flex items-end gap-2.5 border border-input bg-panel py-1.5 pr-1.5 pl-3.5 [--edge:var(--t-line2)] has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:[--edge:var(--t-accent)]"
+            className="cut-sm cut-edge-sm flex items-end gap-2.5 border border-input bg-panel py-1 pr-1 pl-3.5 [--edge:var(--t-line2)] has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:[--edge:var(--t-accent)]"
           >
             <span
               aria-hidden
-              className="flex h-9 items-center self-start font-display text-[22px] leading-none text-primary"
+              className="flex h-8 items-center self-start font-display text-[22px] leading-none text-primary"
             >
               &gt;
             </span>
@@ -140,12 +140,12 @@ export function ChatPanel() {
               // lost after Enter; send() itself refuses until it's idle.
               disabled={capReached}
               rows={1}
-              className="my-0.5 max-h-32 min-h-8 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 text-[15px] shadow-none md:text-[15px] focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
+              className="max-h-32 min-h-8 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 text-[15px] shadow-none md:text-[15px] focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
             />
             <Button
               type="submit"
               size="icon"
-              className="size-9 shrink-0 rounded-[8px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
+              className="size-8 shrink-0 rounded-[7px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
               disabled={busy || capReached || !active.draft.trim()}
             >
               <ArrowUp />
