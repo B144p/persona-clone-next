@@ -49,8 +49,8 @@ export function ChatPanel() {
         className="relative flex-1 overflow-y-auto py-4 md:py-5"
       >
         {/* The conversation reads as a centered column, not the full width
-            of the panel: at most 720px including its 24px sides. */}
-        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-3 px-3.5 md:px-6">
+            of the panel: at most 800px including its 24px sides. */}
+        <div className="mx-auto flex w-full max-w-[800px] flex-col gap-3 px-3.5 md:px-6">
           {/* The greeting and the intro are the page's opening line, so
               they're plain text rather than a bubble. */}
           <div className="flex max-w-[90%] flex-col gap-1 md:max-w-[82%]">
@@ -103,7 +103,7 @@ export function ChatPanel() {
       </main>
 
       <footer className="border-t px-3 pt-2.5 pb-3.5 md:px-6 md:pt-3">
-        <div className="mx-auto w-full max-w-[720px]">
+        <div className="mx-auto w-full max-w-[800px]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
