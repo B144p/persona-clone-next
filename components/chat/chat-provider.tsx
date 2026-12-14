@@ -24,7 +24,7 @@ const SLOW_REPLY_MS = 8000;
 
 const NETWORK_ERROR_MESSAGE =
   "Hmm, my server side is having a moment. Try again, or just contact the real me — top right corner.";
-const OVER_CAP_MESSAGE = `Max ${INPUT_CHAR_CAP} characters — this is small talk, not a novel 🙂`;
+const OVER_CAP_MESSAGE = `Max ${INPUT_CHAR_CAP} characters — this is small talk, not a novel.`;
 
 // waiting: request sent, nothing back yet (the model is still thinking).
 // typing: at least one bubble shown, the next one's "typing…" delay is

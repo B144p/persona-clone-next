@@ -7,9 +7,22 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+  --font-display: var(--font-vt323);
   --font-heading: var(--font-sans);
+  --color-panel: var(--t-panel);
+  --color-panel2: var(--t-panel2);
+  --color-line: var(--t-line);
+  --color-line2: var(--t-line2);
+  --color-screen: var(--t-screen);
+  --color-on-accent: var(--t-on-accent);
+  --color-error: var(--t-error);
+  --color-error-bg: var(--t-error-bg);
+  --color-error-line: var(--t-error-line);
+  --color-error-text: var(--t-error-text);
+  --color-ref: var(--t-ref);
+  --color-hi: var(--t-hi);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,73 +61,61 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Terminal green, dark only. Raw palette first, then the shadcn tokens
+   mapped onto it so Button, Popover, Sheet and Textarea follow without
+   per-component edits. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  color-scheme: dark;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.125 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.922 0 0);
-  --sidebar-primary-foreground: oklch(0.205 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --t-bg: #050a07;
+  --t-panel: #0a120d;
+  --t-panel2: #0f1a13;
+  --t-line: #1b3326;
+  --t-line2: #2a4a37;
+  --t-accent: #66ff99;
+  --t-on-accent: #04100a;
+  --t-text: #d9f5e3;
+  --t-muted: #7fa68d;
+  --t-screen: #061009;
+  --t-error: #ff8a65;
+  --t-error-bg: #1d100b;
+  --t-error-line: #6b3420;
+  --t-error-text: #ffb199;
+  --t-ref: #c9a58f;
+  --t-hi: #eafff1;
+
+  --background: var(--t-bg);
+  --foreground: var(--t-text);
+  --card: var(--t-panel);
+  --card-foreground: var(--t-text);
+  --popover: var(--t-panel);
+  --popover-foreground: var(--t-text);
+  --primary: var(--t-accent);
+  --primary-foreground: var(--t-on-accent);
+  --secondary: var(--t-panel2);
+  --secondary-foreground: var(--t-text);
+  --muted: var(--t-panel2);
+  --muted-foreground: var(--t-muted);
+  --accent: var(--t-panel2);
+  --accent-foreground: var(--t-text);
+  --destructive: var(--t-error);
+  --border: var(--t-line);
+  --input: var(--t-line2);
+  --ring: var(--t-accent);
+  --chart-1: var(--t-accent);
+  --chart-2: var(--t-muted);
+  --chart-3: var(--t-line2);
+  --chart-4: var(--t-line);
+  --chart-5: var(--t-panel2);
+  --radius: 0.125rem;
+  --sidebar: var(--t-panel);
+  --sidebar-foreground: var(--t-text);
+  --sidebar-primary: var(--t-accent);
+  --sidebar-primary-foreground: var(--t-on-accent);
+  --sidebar-accent: var(--t-panel2);
+  --sidebar-accent-foreground: var(--t-text);
+  --sidebar-border: var(--t-line);
+  --sidebar-ring: var(--t-accent);
 }
 
 @layer base {
@@ -124,10 +125,161 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Page backdrop, as on the board: a 32px grid that drifts down one cell
+     every 8s (still under reduced motion), a vignette over it, and faint
+     scanlines over the whole page. Fixed layers, so nothing here scrolls
+     or takes part in layout; the grid moves by transform only. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -32px 0 0 0;
+    z-index: -2;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgb(102 255 153 / 0.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(102 255 153 / 0.09) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at center,
+      transparent 50%,
+      rgb(0 0 0 / 0.7) 100%
+    );
+  }
+  html::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0.04;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--t-accent) 0 1px,
+      transparent 1px 2px
+    );
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body::before {
+      animation: grid-drift 8s linear infinite;
+      will-change: transform;
+    }
+  }
   html {
     @apply font-sans;
   }
 }
+@keyframes grid-drift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(32px);
+  }
+}
+
+/* Cut corners. A clip-path also cuts off an outside focus ring, so cut
+   interactive elements use an inset ring instead. */
+@utility cut {
+  clip-path: polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px
+  );
+}
+@utility cut-sm {
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px
+  );
+}
+
+/* The clip-path also cuts the border off at the two cut corners. These
+   draw the missing diagonal edge back in, as two corner gradients in the
+   element's border color (set --edge to change it). 8.49px is the cut's
+   distance from the corner (12 / √2); 5.66px is the same for 8px. */
+@utility cut-edge {
+  background-image:
+    linear-gradient(
+      135deg,
+      transparent 8.2px,
+      var(--edge, var(--t-line)) 8.2px 9.6px,
+      transparent 9.6px
+    ),
+    linear-gradient(
+      315deg,
+      transparent 8.2px,
+      var(--edge, var(--t-line)) 8.2px 9.6px,
+      transparent 9.6px
+    );
+  background-size: 14px 14px;
+  background-position:
+    top left,
+    bottom right;
+  background-repeat: no-repeat;
+}
+@utility cut-edge-sm {
+  background-image:
+    linear-gradient(
+      135deg,
+      transparent 5.4px,
+      var(--edge, var(--t-line)) 5.4px 6.8px,
+      transparent 6.8px
+    ),
+    linear-gradient(
+      315deg,
+      transparent 5.4px,
+      var(--edge, var(--t-line)) 5.4px 6.8px,
+      transparent 6.8px
+    );
+  background-size: 10px 10px;
+  background-position:
+    top left,
+    bottom right;
+  background-repeat: no-repeat;
+}
+
+/* CRT screen: inset glow and a bezel; scanlines and vignette are layered
+   on top inside the screen only, never over text. */
+@utility crt-screen {
+  background: var(--t-screen);
+  border: 2px solid var(--t-line2);
+  /* Rounded like a tube screen. The small phone screen sets a smaller
+     radius, bezel ring and inner glow, so the frame doesn't crowd it. */
+  border-radius: var(--screen-radius, 14px);
+  box-shadow:
+    inset 0 0 var(--screen-glow, 28px) rgb(102 255 153 / 0.18),
+    0 0 0 var(--screen-bezel, 6px) var(--t-panel2);
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgb(0 0 0 / 0.32) 0 1px,
+        transparent 1px 3px
+      ),
+      radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.5));
+  }
+}
+
 /* Minimal markdown styling for persona chat bubbles */
 .prose-chat :is(p, ul, ol) {
   margin-block: 0.4rem;
@@ -151,7 +303,7 @@
   text-underline-offset: 2px;
 }
 .prose-chat code {
-  font-family: var(--font-geist-mono), monospace;
+  font-family: var(--font-plex-mono), monospace;
   font-size: 0.85em;
   background: color-mix(in oklab, currentColor 10%, transparent);
   padding: 0.1em 0.35em;
@@ -167,4 +319,17 @@
 .prose-chat pre code {
   background: none;
   padding: 0;
+}
+
+/* Block cursor. Blinks only when the visitor hasn't asked for less motion;
+   otherwise it stays solid. */
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@utility cursor-blink {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: cursor-blink 1s steps(1) infinite;
+  }
 }
