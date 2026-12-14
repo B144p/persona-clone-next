@@ -127,7 +127,9 @@ export function ChatPanel() {
                     ? "Session limit reached — contact the real me"
                     : "Ask me anything about him..."
                 }
-                disabled={busy || capReached}
+                // Stays typeable while the clone replies, so focus isn't
+                // lost after Enter; send() itself refuses until it's idle.
+                disabled={capReached}
                 rows={1}
                 className="max-h-32 min-h-8 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 shadow-none focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
               />
