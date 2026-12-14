@@ -31,15 +31,26 @@ export function StatusLine({ className }: { className?: string }) {
     <p
       role="status"
       className={cn(
-        "flex items-center gap-2 font-mono text-xs text-muted-foreground",
+        "flex items-center gap-2 font-mono text-xs",
+        state === "sorry" ? "text-error" : "text-primary",
         className,
       )}
     >
       <span
         aria-hidden
-        className={cn("size-2", state === "sorry" ? "bg-error" : "bg-primary")}
+        className={cn(
+          "size-2",
+          state === "sorry"
+            ? "bg-error shadow-[0_0_8px_var(--t-error)]"
+            : "bg-primary shadow-[0_0_8px_var(--t-accent)]",
+        )}
       />
-      {statusText(state, active.slow)}
+      <span>
+        {statusText(state, active.slow)}
+        <span aria-hidden className="cursor-blink">
+          _
+        </span>
+      </span>
     </p>
   );
 }
@@ -54,7 +65,7 @@ export function MonitorPanel({
   const personaName = config?.personaName || "…";
 
   const readout = (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-xs">
+    <dl className="grid grid-cols-[9ch_1fr] gap-x-2.5 gap-y-1.5 font-mono text-[11.5px] tracking-[0.05em] uppercase">
       <dt className="text-muted-foreground">Channel</dt>
       <dd className="truncate">{personaName} {"//"} ai clone</dd>
       <dt className="text-muted-foreground">Session</dt>

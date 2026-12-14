@@ -23,8 +23,8 @@ export function Recents({ onPick }: { onPick?: () => void }) {
         New chat
       </button>
 
-      <h2 className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">
-        Recents
+      <h2 className="px-1 pt-1 font-mono text-[11px] font-medium text-muted-foreground">
+        recents<span aria-hidden>/</span>
       </h2>
       <ul className="flex flex-col gap-1">
         {conversations.map((conv) => {
