@@ -2,6 +2,7 @@
 
 import { ArrowUp } from "lucide-react";
 import { useEffect, useRef } from "react";
+import ReactMarkdown from "react-markdown";
 import { INPUT_CHAR_CAP, useChat } from "@/components/chat/chat-provider";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { TypingIndicator } from "@/components/chat/typing-indicator";
@@ -48,14 +49,18 @@ export function ChatPanel() {
         {/* The conversation reads as a centered column, not the full width
             of the panel: at most 720px including its 24px sides. */}
         <div className="mx-auto flex w-full max-w-[720px] flex-col gap-3 px-3.5 md:px-6">
-          <p className="font-display text-4xl leading-none tracking-wide text-primary">
-            HELLO, VISITOR
-          </p>
-          {config && (
-            <MessageBubble
-              bubble={{ id: "intro", role: "assistant", content: config.introMessage }}
-            />
-          )}
+          {/* The greeting and the intro are the page's opening line, so
+              they're plain text rather than a bubble. */}
+          <div className="flex max-w-[90%] flex-col gap-1 md:max-w-[82%]">
+            <p className="font-display text-[22px] leading-none text-primary">
+              HELLO, VISITOR
+            </p>
+            {config && (
+              <div className="prose-chat text-[15.5px] leading-[1.6]">
+                <ReactMarkdown>{config.introMessage}</ReactMarkdown>
+              </div>
+            )}
+          </div>
           {active.bubbles.map((bubble, i) => (
             <MessageBubble
               key={bubble.id}
