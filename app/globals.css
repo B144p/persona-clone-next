@@ -136,8 +136,8 @@
     z-index: -2;
     pointer-events: none;
     background-image:
-      linear-gradient(rgb(102 255 153 / 0.055) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(102 255 153 / 0.055) 1px, transparent 1px);
+      linear-gradient(rgb(102 255 153 / 0.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(102 255 153 / 0.09) 1px, transparent 1px);
     background-size: 32px 32px;
   }
   body::after {
