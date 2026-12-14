@@ -22,7 +22,7 @@ export function ChatHeader({
   onOpenMenu: () => void;
 }) {
   return (
-    <header className="flex items-center justify-between gap-3 px-3 pt-2 md:h-[60px] md:px-[22px] md:pt-4">
+    <header className="flex items-center justify-between gap-3 px-3 pt-3 pb-1 md:h-[60px] md:pb-0 md:px-[22px] md:pt-4">
       <div className="flex min-w-0 items-center gap-2 md:gap-3">
         <Button
           variant="ghost"
@@ -34,7 +34,7 @@ export function ChatHeader({
           <span className="sr-only">Conversations</span>
         </Button>
         <FaceScreen
-          className="h-[54px] w-[72px] shrink-0 [--screen-radius:10px] md:hidden"
+          className="h-[54px] w-[72px] shrink-0 [--screen-bezel:3px] [--screen-glow:14px] [--screen-radius:8px] md:hidden"
           faceClassName="w-12"
         />
         <div className="flex min-w-0 flex-col gap-0.5">
