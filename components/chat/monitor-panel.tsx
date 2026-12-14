@@ -70,7 +70,7 @@ export function MonitorPanel({
     <section
       aria-label="Monitor"
       className={cn(
-        "cut cut-edge border bg-panel p-4",
+        "cut cut-edge border bg-black/35 p-4",
         variant === "column"
           ? "flex flex-col gap-4"
           : "flex items-center gap-5",

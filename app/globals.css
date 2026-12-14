@@ -124,25 +124,66 @@
   }
   body {
     @apply bg-background text-foreground;
-    /* A still grid under a vignette: texture without motion. */
+  }
+  /* Page backdrop, as on the board: a 32px grid that drifts down one cell
+     every 8s (still under reduced motion), a vignette over it, and faint
+     scanlines over the whole page. Fixed layers, so nothing here scrolls
+     or takes part in layout; the grid moves by transform only. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -32px 0 0 0;
+    z-index: -2;
+    pointer-events: none;
     background-image:
-      radial-gradient(
-        ellipse at center,
-        transparent 40%,
-        rgb(0 0 0 / 0.55) 100%
-      ),
       linear-gradient(rgb(102 255 153 / 0.055) 1px, transparent 1px),
       linear-gradient(90deg, rgb(102 255 153 / 0.055) 1px, transparent 1px);
-    background-size:
-      100% 100%,
-      32px 32px,
-      32px 32px;
-    background-attachment: fixed;
+    background-size: 32px 32px;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at center,
+      transparent 50%,
+      rgb(0 0 0 / 0.7) 100%
+    );
+  }
+  html::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0.04;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--t-accent) 0 1px,
+      transparent 1px 2px
+    );
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body::before {
+      animation: grid-drift 8s linear infinite;
+      will-change: transform;
+    }
   }
   html {
     @apply font-sans;
   }
 }
+@keyframes grid-drift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(32px);
+  }
+}
+
 /* Cut corners. A clip-path also cuts off an outside focus ring, so cut
    interactive elements use an inset ring instead. */
 @utility cut {

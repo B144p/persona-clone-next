@@ -32,7 +32,7 @@ export function ChatShell() {
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-4 p-2 md:p-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto lg:flex">
           <MonitorPanel variant="column" />
-          <section className="cut cut-edge min-h-0 flex-1 overflow-y-auto border bg-panel p-4">
+          <section className="cut cut-edge min-h-0 flex-1 overflow-y-auto border bg-black/35 p-4">
             <Recents />
           </section>
         </aside>
@@ -41,7 +41,7 @@ export function ChatShell() {
           <div className="hidden md:block lg:hidden">
             <MonitorPanel variant="strip" />
           </div>
-          <div className="cut cut-edge flex min-h-0 flex-1 flex-col border bg-panel">
+          <div className="cut cut-edge flex min-h-0 flex-1 flex-col border bg-black/35">
             <ChatPanel />
           </div>
         </div>
