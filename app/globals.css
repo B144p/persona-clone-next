@@ -166,7 +166,7 @@
     );
   }
   @media (prefers-reduced-motion: no-preference) {
-    body::before {
+    :root:not([data-motion="off"]) body::before {
       animation: grid-drift 8s linear infinite;
       will-change: transform;
     }

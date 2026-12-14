@@ -37,7 +37,7 @@ export function MotionToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => setMotionToggle(!on)}
       className={cn(
-        "cut-sm cut-edge-sm w-fit border border-input px-2 [--edge:var(--t-line2)] py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        "w-fit rounded-[6px] border border-input px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         className,
       )}
     >
