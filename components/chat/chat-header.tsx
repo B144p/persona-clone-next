@@ -39,7 +39,7 @@ export function ChatHeader({
         />
         <div className="flex min-w-0 flex-col gap-0.5">
           <div className="flex min-w-0 items-center gap-2 md:gap-3">
-            <h1 className="truncate font-display text-2xl leading-none text-primary [text-shadow:0_0_8px_rgb(102_255_153/0.5)] md:text-[30px]">
+            <h1 className="truncate font-display text-xl leading-none text-primary [text-shadow:0_0_8px_rgb(102_255_153/0.5)] md:text-[30px]">
               {personaName || "…"}
             </h1>
             <span className="shrink-0 rounded-[4px] border border-input px-[7px] py-0.5 font-mono text-[10.5px] font-medium text-foreground uppercase">
