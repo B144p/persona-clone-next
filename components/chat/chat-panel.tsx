@@ -107,38 +107,39 @@ export function ChatPanel() {
               e.preventDefault();
               void send(active.draft);
             }}
-            className="flex items-end gap-2"
+            // One box holds the prompt, the input and Send, as on the board.
+            // Send stays at the bottom as the input grows; the prompt stays
+            // by the first line.
+            className="cut-sm cut-edge-sm flex items-end gap-2.5 border border-input bg-panel py-1.5 pr-1.5 pl-3.5 [--edge:var(--t-line2)] has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:[--edge:var(--t-accent)]"
           >
-            <div className="cut-sm cut-edge-sm flex min-w-0 flex-1 items-start gap-2 border border-input bg-screen py-1.5 pl-3 pr-2 [--edge:var(--t-line2)] has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:[--edge:var(--t-accent)]">
-              <span
-                aria-hidden
-                className="font-display text-2xl leading-8 text-primary"
-              >
-                &gt;
-              </span>
-              <Textarea
-                value={active.draft}
-                onChange={(e) => {
-                  setDraft(active.id, e.target.value.slice(0, INPUT_CHAR_CAP));
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void send(active.draft);
-                  }
-                }}
-                placeholder={
-                  capReached
-                    ? "Session limit reached — contact the real me"
-                    : "Ask me anything about him..."
+            <span
+              aria-hidden
+              className="flex h-11 items-center self-start font-display text-[22px] leading-none text-primary"
+            >
+              &gt;
+            </span>
+            <Textarea
+              value={active.draft}
+              onChange={(e) => {
+                setDraft(active.id, e.target.value.slice(0, INPUT_CHAR_CAP));
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void send(active.draft);
                 }
-                // Stays typeable while the clone replies, so focus isn't
-                // lost after Enter; send() itself refuses until it's idle.
-                disabled={capReached}
-                rows={1}
-                className="max-h-32 min-h-8 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 shadow-none focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
-              />
-            </div>
+              }}
+              placeholder={
+                capReached
+                  ? "Session limit reached — contact the real me"
+                  : "Ask me anything about him..."
+              }
+              // Stays typeable while the clone replies, so focus isn't
+              // lost after Enter; send() itself refuses until it's idle.
+              disabled={capReached}
+              rows={1}
+              className="my-1.5 max-h-32 min-h-8 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 text-[15px] shadow-none md:text-[15px] focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
+            />
             <Button
               type="submit"
               size="icon"
