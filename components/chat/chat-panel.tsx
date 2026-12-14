@@ -116,7 +116,7 @@ export function ChatPanel() {
           >
             <span
               aria-hidden
-              className="flex h-11 items-center self-start font-display text-[22px] leading-none text-primary"
+              className="flex h-9 items-center self-start font-display text-[22px] leading-none text-primary"
             >
               &gt;
             </span>
@@ -140,12 +140,12 @@ export function ChatPanel() {
               // lost after Enter; send() itself refuses until it's idle.
               disabled={capReached}
               rows={1}
-              className="my-1.5 max-h-32 min-h-8 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 text-[15px] shadow-none md:text-[15px] focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
+              className="my-0.5 max-h-32 min-h-8 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 text-[15px] shadow-none md:text-[15px] focus-visible:ring-0 disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent"
             />
             <Button
               type="submit"
               size="icon"
-              className="size-11 shrink-0 rounded-[10px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
+              className="size-9 shrink-0 rounded-[8px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-accent"
               disabled={busy || capReached || !active.draft.trim()}
             >
               <ArrowUp />
