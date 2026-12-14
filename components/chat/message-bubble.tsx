@@ -42,12 +42,13 @@ export function MessageBubble({
     >
       <div
         className={cn(
-          "px-4 py-2.5 text-sm leading-relaxed",
+          "px-[13px] text-[14.5px] leading-[1.55] md:text-[15px]",
+          bubble.error ? "py-2.5" : "py-[9px]",
           // The board's widths: the visitor's bubbles stay narrower than
           // the clone's, on a phone and wider.
           isUser ? "max-w-[82%] md:max-w-[70%]" : "max-w-[90%] md:max-w-[82%]",
           isUser
-            ? "cut-sm bg-primary text-primary-foreground"
+            ? "cut-sm bg-primary font-medium text-primary-foreground"
             : bubble.error
               ? "rounded-[4px_12px_12px_4px] border border-l-[3px] border-error-line border-l-error bg-error-bg text-error-text"
               : cn(
