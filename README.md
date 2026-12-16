@@ -77,6 +77,7 @@ The backend must be running (see `persona-clone-nest/README.md`).
 API_URL=                   # NestJS base URL, server-only. Defaults to http://localhost:3001;
                            #   required in production
 BUBBLE_TOKEN_SECRET=       # required, server-only — `openssl rand -hex 32`
+PROXY_SECRET=              # required, server-only — same value as the backend's
 NEXT_PUBLIC_OWNER_EMAIL=
 NEXT_PUBLIC_OWNER_LINKEDIN=
 ```
