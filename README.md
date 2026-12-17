@@ -1,4 +1,4 @@
-# persona-clone-next
+# persona-clone-next [DEMO]
 
 Next.js frontend for the "Virtual Me" persona chat bot — a public, no-signup
 chat with an AI clone of the owner. The backend (NestJS, owns all LLM calls)
@@ -55,9 +55,6 @@ browser ──POST /api/chat/next { token }──▶ app/api/chat/next/route.ts
 - `nextDelayMs` is computed server-side from the *next* bubble's length
   (`lib/typing-delay.ts`, clamped to 1–3 s), because the client doesn't have
   its text yet.
-- The route handler forwards the visitor's `X-Forwarded-For` and `User-Agent`.
-  Without that, the backend's per-IP rate limits would count every visitor as
-  this server.
 - When the history is resent, a reply's bubbles are folded back into one assistant
   message, joined with a blank line. That matches how the backend logs them.
 
@@ -113,7 +110,7 @@ For more than one operation, split each surface further into one file per
 operation (`server/list.ts`, `server/detail.ts`, `client/list.ts`,
 `client/create.ts`, …) and re-export them from that surface's `index.ts`.
 
-Rules that keep the backend hidden (see above) as this grows:
+Rules as this grows:
 
 - Anything that imports `lib/backend.ts` (`API_URL`) lives under a feature's
   `server/` folder, with `import "server-only"` at the top of its
@@ -139,24 +136,3 @@ Rules that keep the backend hidden (see above) as this grows:
   at Nest directly. Not needed for the live chat reveal, which is inherently
   client-side and stateful (confirmed while designing ladder #09).
 - A sub-feature nests the same shape: `features/<feature>/<sub_feature>/`.
-
-Hiding the backend isn't a security control by itself — it only makes the
-backend's address harder to casually discover. It doesn't replace rate
-limiting, and it doesn't stop a bot that already knows or guesses the URL.
-
-## Roadmap / TODO
-
-**Security / traffic — noted, not the current focus:**
-
-- Rate limiting already exists, just not in this repo: `persona-clone-nest`'s
-  guard layer (per-IP/day/session caps, input-length cap) is the actual
-  defense against abuse. Nothing to add here for that.
-- **`robots.txt` should be added** (`public/robots.txt`). It won't stop a
-  scraper that ignores it — no enforcement, purely voluntary — but it costs
-  nothing and keeps well-behaved crawlers (Google, Bing, link-preview bots)
-  from indexing a chat endpoint that was never meant to be indexed.
-- Optional, lower priority for now: Cloudflare (or another WAF) in front of
-  the domain, and/or Turnstile/CAPTCHA on the chat input — the real defenses
-  against sustained bot/spam traffic, already flagged as a "not built in v1"
-  contingency in `persona-clone-nest`'s README. Deliberately deferred, not
-  forgotten.
