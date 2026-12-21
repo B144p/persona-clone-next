@@ -1,7 +1,7 @@
 import "server-only";
 import type { QueryClient } from "@tanstack/react-query";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
-import { API_URL, proxyAuthHeaders } from "@/lib/backend";
+import { API_URL, proxyAuthHeaders, reason } from "@/lib/backend";
 import { configKeys } from "../keys";
 import { isPublicConfig, type PublicConfig } from "../types";
 
@@ -25,23 +25,6 @@ export async function getConfig(): Promise<PublicConfig> {
     console.error(`[config] ${reason(err)}`);
     throw err;
   }
-}
-
-// Why the call to Nest failed, for the server log. A refused connection has
-// an empty message; its detail is in the error code (ECONNREFUSED).
-export function reason(err: unknown): string {
-  if (err instanceof DOMException && err.name === "TimeoutError") {
-    return "timeout";
-  }
-  if (err instanceof Error) {
-    const cause = (err as { cause?: unknown }).cause;
-    if (cause instanceof Error) {
-      const code = (cause as { code?: unknown }).code;
-      return `connection: ${cause.message || String(code ?? "unknown")}`;
-    }
-    return err.message;
-  }
-  return String(err);
 }
 
 // Called from app/page.tsx (a Server Component) before rendering, so the

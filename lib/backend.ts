@@ -26,3 +26,20 @@ export function visitorIpHeaders(request: Request): Record<string, string> {
   const first = raw?.split(",")[0]?.trim();
   return first ? { [VISITOR_IP_HEADER]: first } : {};
 }
+
+// Why a call to Nest failed, for the server log. A refused connection has
+// an empty message; its detail is in the error code (ECONNREFUSED).
+export function reason(err: unknown, timeoutMs?: number): string {
+  if (err instanceof DOMException && err.name === "TimeoutError") {
+    return timeoutMs ? `timeout after ${timeoutMs} ms` : "timeout";
+  }
+  if (err instanceof Error) {
+    const cause = (err as { cause?: unknown }).cause;
+    if (cause instanceof Error) {
+      const code = (cause as { code?: unknown }).code;
+      return `connection: ${cause.message || String(code ?? "unknown")}`;
+    }
+    return err.message;
+  }
+  return String(err);
+}

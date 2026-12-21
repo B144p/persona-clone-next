@@ -1,5 +1,9 @@
-import { reason } from "@/features/config/server";
-import { API_URL, proxyAuthHeaders, visitorIpHeaders } from "@/lib/backend";
+import {
+  API_URL,
+  proxyAuthHeaders,
+  reason,
+  visitorIpHeaders,
+} from "@/lib/backend";
 import { isPublicConfig } from "@/features/config/types";
 
 // The browser's way to get the header text when the page arrived without it
