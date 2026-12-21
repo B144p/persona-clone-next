@@ -14,3 +14,15 @@ export function proxyAuthHeaders(): Record<string, string> {
   if (!secret) throw new Error("PROXY_SECRET is not set");
   return { [PROXY_SECRET_HEADER]: secret };
 }
+
+const VISITOR_IP_HEADER = "x-visitor-ip";
+
+// The visitor's IP as Vercel reports it, as a header for Nest. Empty when
+// there is none (next dev).
+export function visitorIpHeaders(request: Request): Record<string, string> {
+  const raw =
+    request.headers.get("x-vercel-forwarded-for") ??
+    request.headers.get("x-forwarded-for");
+  const first = raw?.split(",")[0]?.trim();
+  return first ? { [VISITOR_IP_HEADER]: first } : {};
+}
