@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { configKeys } from "../keys";
-import type { PublicConfig } from "../types";
+import { isPublicConfig, type PublicConfig } from "../types";
 
 export type { PublicConfig };
 
 async function fetchConfig(): Promise<PublicConfig> {
   const res = await fetch("/api/config");
   if (!res.ok) throw new Error(`config failed: ${res.status}`);
-  return (await res.json()) as PublicConfig;
+  const body: unknown = await res.json();
+  if (!isPublicConfig(body)) throw new Error("config has an unexpected shape");
+  return body;
 }
 
 // Normally this only reads the config the server already prefetched and
