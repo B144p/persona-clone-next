@@ -1,3 +1,4 @@
+import { reason } from "@/features/config/server";
 import { API_URL } from "@/lib/backend";
 import type { PublicConfig } from "@/features/config/types";
 
@@ -32,9 +33,7 @@ export async function GET(): Promise<Response> {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
-    console.error(
-      `[config proxy] ${err instanceof Error ? err.message : String(err)}`,
-    );
+    console.error(`[config proxy] ${reason(err)}`);
     return Response.json(
       { message: "Config unavailable" },
       { status: 502, headers: { "Cache-Control": "no-store" } },

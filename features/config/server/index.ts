@@ -23,16 +23,19 @@ export async function getConfig(): Promise<PublicConfig> {
   }
 }
 
-// Why the call to Nest failed, for the server log.
-function reason(err: unknown): string {
+// Why the call to Nest failed, for the server log. A refused connection has
+// an empty message; its detail is in the error code (ECONNREFUSED).
+export function reason(err: unknown): string {
   if (err instanceof DOMException && err.name === "TimeoutError") {
-    return "timeout after 5000 ms";
+    return "timeout";
   }
   if (err instanceof Error) {
     const cause = (err as { cause?: unknown }).cause;
-    return cause instanceof Error
-      ? `connection: ${cause.message}`
-      : err.message;
+    if (cause instanceof Error) {
+      const code = (cause as { code?: unknown }).code;
+      return `connection: ${cause.message || String(code ?? "unknown")}`;
+    }
+    return err.message;
   }
   return String(err);
 }
