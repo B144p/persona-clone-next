@@ -1,7 +1,7 @@
 import "server-only";
 import type { QueryClient } from "@tanstack/react-query";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
-import { API_URL } from "@/lib/backend";
+import { API_URL, proxyAuthHeaders } from "@/lib/backend";
 import { configKeys } from "../keys";
 import type { PublicConfig } from "../types";
 
@@ -12,6 +12,7 @@ import type { PublicConfig } from "../types";
 export async function getConfig(): Promise<PublicConfig> {
   try {
     const res = await fetch(`${API_URL}/config`, {
+      headers: proxyAuthHeaders(),
       next: { revalidate: 300 },
       signal: AbortSignal.timeout(5000),
     });

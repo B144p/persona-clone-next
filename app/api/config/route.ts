@@ -1,5 +1,5 @@
 import { reason } from "@/features/config/server";
-import { API_URL } from "@/lib/backend";
+import { API_URL, proxyAuthHeaders, visitorIpHeaders } from "@/lib/backend";
 import { isPublicConfig } from "@/features/config/types";
 
 // The browser's way to get the header text when the page arrived without it
@@ -7,9 +7,10 @@ import { isPublicConfig } from "@/features/config/types";
 // Nest directly. Not cached: a cached failure would be the bug again.
 const BACKEND_TIMEOUT_MS = 10_000;
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
     const res = await fetch(`${API_URL}/config`, {
+      headers: { ...proxyAuthHeaders(), ...visitorIpHeaders(request) },
       cache: "no-store",
       signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     });
