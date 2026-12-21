@@ -3,11 +3,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { API_URL, proxyAuthHeaders } from "@/lib/backend";
 import { configKeys } from "../keys";
-import type { PublicConfig } from "../types";
+import { isPublicConfig, type PublicConfig } from "../types";
 
 // Cached for 5 min so a cold Render backend doesn't block every page view,
 // and time-boxed so it can't hang a render or a build either. It throws on a
-// timeout or a bad status: a failed regeneration then keeps the last good
+// timeout, a bad status or a wrong shape: a failed regeneration then keeps the last good
 // page instead of caching one without the header.
 export async function getConfig(): Promise<PublicConfig> {
   try {
@@ -17,7 +17,10 @@ export async function getConfig(): Promise<PublicConfig> {
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) throw new Error(`config failed: ${res.status}`);
-    return (await res.json()) as PublicConfig;
+    const body: unknown = await res.json();
+    if (!isPublicConfig(body))
+      throw new Error("config has an unexpected shape");
+    return body;
   } catch (err) {
     console.error(`[config] ${reason(err)}`);
     throw err;
