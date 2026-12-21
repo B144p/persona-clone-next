@@ -21,14 +21,16 @@ lives in the sibling repo `persona-clone-nest`.
   the rest in an encrypted token (see "How a reply is revealed" below)
 - Intro message + suggested question chips from `GET /config` (never hardcoded),
   fetched by the page on the server (`features/config/server/index.ts`) so
-  they're in the first paint. Cached for 5 min with a 5 s timeout — a cold or
-  down backend renders the page without them instead of blocking it.
+  they're in the first paint. The page regenerates every 5 min; the call has a
+  5 s timeout. A failed regeneration keeps the last good page rather than
+  caching one without the config.
   Prefetched into a `QueryClient` and dehydrated (`app/page.tsx`);
-  `ChatProvider` reads it with `useConfig()` (`features/config/client/index.ts`),
-  so the client only reads the hydrated cache and never fetches it itself.
+  `ChatProvider` reads it with `useConfig()` (`features/config/client/index.ts`).
+  When the page arrived without it (built while the backend was asleep), the
+  browser fetches it from `app/api/config`, retrying for about 45 s.
   See "Feature folders" below.
 - The browser never talks to Nest directly: `/config` is fetched server-side
-  and `POST /chat` goes through `app/api/chat`
+  or through `app/api/config`, and `POST /chat` goes through `app/api/chat`
 - "Talk to the real me" popover (email + LinkedIn from env)
 - 1,000-char input cap with live counter, session cap disables input
 - Friendly on-brand error states for 429 / 400 / network failures
@@ -94,16 +96,19 @@ bubble reply on `POST /chat`, not the old SSE stream.
 
 Data-loading features live under `features/<feature>/`, split into a
 `server/` surface (touches Nest) and a `client/` surface (reads the hydrated
-cache), following `features/config/` as the reference:
+cache, or this app's own `app/api/<feature>` route), following `features/config/` as the reference:
 
 ```
 features/config/
   keys.ts         # the query-key factory, e.g. configKeys.all
-  types.ts        # types shared by both surfaces
+  types.ts        # types shared by both surfaces, plus the isPublicConfig check
   server/
     index.ts      # getConfig() + prefetchConfig() — touches Nest directly
   client/
-    index.ts      # useConfig() — client hook, reads the hydrated cache
+    index.ts      # useConfig() — reads the hydrated cache, falls back to /api/config
+
+app/api/config/
+  route.ts        # the browser's way to the config when the page came without it
 ```
 
 For more than one operation, split each surface further into one file per
@@ -129,8 +134,10 @@ Rules as this grows:
   `prefetchX` helper, like `prefetchConfig`) → wrap children in
   `<HydrationBoundary state={dehydrate(queryClient)}>`.
 - Client hooks that only need what the server already prefetched use
-  `queryFn: skipToken` — no client-side fetch at all, as `client/index.ts`
-  does.
+  `queryFn: skipToken` — no client-side fetch at all. If the prefetch can
+  fail, give the hook a real `queryFn` on `app/api/<feature>` with
+  `staleTime: Infinity`, so it only fetches when the cache came empty, as
+  `features/config/client/index.ts` does.
 - A hook that needs to refetch or mutate from the client points its
   `queryFn`/`mutationFn` at this app's own `app/api/<feature>` route, never
   at Nest directly. Not needed for the live chat reveal, which is inherently

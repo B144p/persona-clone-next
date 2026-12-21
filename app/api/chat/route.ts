@@ -1,4 +1,9 @@
-import { API_URL, proxyAuthHeaders } from "@/lib/backend";
+import {
+  API_URL,
+  proxyAuthHeaders,
+  reason,
+  visitorIpHeaders,
+} from "@/lib/backend";
 import { nextStep } from "@/lib/bubble-step";
 
 // Server-side only: the browser never calls Nest's /chat directly any more,
@@ -12,31 +17,6 @@ const BACKEND_DOWN_MESSAGE =
 // ~10 s, then the 30 s reply deadline). Never retried: a second POST would
 // answer and log the visitor's message twice.
 const BACKEND_TIMEOUT_MS = 50_000;
-
-const VISITOR_IP_HEADER = "x-visitor-ip";
-
-// The visitor's IP as Vercel reports it. May be missing in next dev.
-function visitorIp(request: Request): string | undefined {
-  const raw =
-    request.headers.get("x-vercel-forwarded-for") ??
-    request.headers.get("x-forwarded-for");
-  const first = raw?.split(",")[0]?.trim();
-  return first || undefined;
-}
-
-// Why the call to Nest failed, for the server log.
-function reason(err: unknown): string {
-  if (err instanceof DOMException && err.name === "TimeoutError") {
-    return `timeout after ${BACKEND_TIMEOUT_MS} ms`;
-  }
-  if (err instanceof Error) {
-    const cause = (err as { cause?: unknown }).cause;
-    return cause instanceof Error
-      ? `connection: ${cause.message}`
-      : err.message;
-  }
-  return String(err);
-}
 
 // Proxies one chat turn to Nest and answers with the reply's first bubble,
 // plus a sealed token for the rest (see lib/bubble-step.ts). The body is
@@ -53,9 +33,8 @@ export async function POST(request: Request): Promise<Response> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...auth,
+    ...visitorIpHeaders(request),
   };
-  const ip = visitorIp(request);
-  if (ip) headers[VISITOR_IP_HEADER] = ip;
   const userAgent = request.headers.get("user-agent");
   if (userAgent) headers["user-agent"] = userAgent;
 
@@ -70,7 +49,7 @@ export async function POST(request: Request): Promise<Response> {
     });
   } catch (err) {
     console.error(
-      `[chat proxy] backend call failed after ${Date.now() - started} ms: ${reason(err)}`,
+      `[chat proxy] backend call failed after ${Date.now() - started} ms: ${reason(err, BACKEND_TIMEOUT_MS)}`,
     );
     return Response.json({ message: BACKEND_DOWN_MESSAGE }, { status: 502 });
   }
